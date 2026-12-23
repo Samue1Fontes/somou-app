@@ -1,0 +1,36 @@
+# Gradle & Build outputs
+*.iml
+.gradle/
+.kotlin/
+build/
+app/build/
+app/schemas/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Local configuration
+local.properties
+
+# IDE
+.idea/
+*.iws
+*.ipr
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Keystores / secrets
+*.jks
+*.keystore
+keystore.properties
+
+# Logs
+*.log
+hs_err_pid*
