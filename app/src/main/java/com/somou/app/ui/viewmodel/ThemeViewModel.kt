@@ -31,7 +31,12 @@ class ThemeViewModel @Inject constructor(
         }
     }
 
-    fun setPalette(paletteId: SomouPaletteId?) {
+    fun toggleLightDark(currentlyDark: Boolean) {
+        val next = if (currentlyDark) ThemeAppearance.LIGHT else ThemeAppearance.DARK
+        setAppearance(next)
+    }
+
+    fun setPalette(paletteId: SomouPaletteId) {
         viewModelScope.launch {
             themeRepository.setPalette(paletteId)
         }

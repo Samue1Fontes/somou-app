@@ -3,6 +3,7 @@ package com.somou.app.data.repository
 import com.somou.app.data.local.dao.ShoppingDao
 import com.somou.app.data.local.entity.CartItemEntity
 import com.somou.app.domain.model.CartItem
+import com.somou.app.domain.model.GroupPreference
 import com.somou.app.domain.model.ShoppingTrip
 import com.somou.app.domain.model.TripSummary
 import com.somou.app.domain.repository.ShoppingRepository
@@ -34,6 +35,21 @@ class RoomShoppingRepository @Inject constructor(
             } else {
                 dao.observeItemsForTrip(trip.id).map { list -> list.map { it.toDomain() } }
             }
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeActiveGroupPreferences(): Flow<Map<String, GroupPreference>> =
+        dao.observeActiveTrip().flatMapLatest { trip ->
+            if (trip == null) {
+                flowOf(emptyMap())
+            } else {
+                observeGroupPreferencesForTrip(trip.id)
+            }
+        }
+
+    override fun observeGroupPreferencesForTrip(tripId: Long): Flow<Map<String, GroupPreference>> =
+        dao.observeGroupPreferences(tripId).map { rows ->
+            rows.associate { it.groupKey to it.toDomain() }
         }
 
     override fun observeHistory(): Flow<List<TripSummary>> =
@@ -138,8 +154,20 @@ class RoomShoppingRepository @Inject constructor(
         val items = dao.getItemsForTrip(activeTrip.id).map { it.toDomain() }
         if (items.isNotEmpty()) {
             dao.deleteAllItemsInTrip(activeTrip.id)
+            dao.deleteAllGroupPreferencesInTrip(activeTrip.id)
         }
         return items
+    }
+
+    override suspend fun setGroupFixedPrice(groupKey: String, isFixedPrice: Boolean) {
+        val activeTrip = dao.ensureActiveTrip(System.currentTimeMillis())
+        dao.setGroupFixedPrice(activeTrip.id, groupKey, isFixedPrice)
+    }
+
+    override suspend fun saveGroupOrder(orderedGroupPrefKeys: List<String>) {
+        if (orderedGroupPrefKeys.isEmpty()) return
+        val activeTrip = dao.getActiveTrip() ?: return
+        dao.saveGroupOrder(activeTrip.id, orderedGroupPrefKeys)
     }
 
     override suspend fun startNewTrip(): Pair<Long?, Long> =

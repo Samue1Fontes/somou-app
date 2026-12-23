@@ -1,14 +1,16 @@
 package com.somou.app.domain.util
 
 import com.somou.app.domain.model.CartItem
+import com.somou.app.domain.model.GroupPreference
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CartGrouperTest {
 
     @Test
-    fun `spec example calculates exact subtotals and total`() {
+    fun `spec example calculates exact subtotals, total and price modes`() {
         val items = listOf(
             CartItem(
                 id = 1L,
@@ -55,10 +57,14 @@ class CartGrouperTest {
         assertEquals("Frango", frango.displayName)
         assertEquals(2, frango.totalUnits)
         assertEquals(3979L, frango.subtotalCents)
+        // Two different prices -> inferred variable price mode
+        assertFalse(frango.isFixedPrice)
 
         val biscoito = groups.first { it.groupKey == "biscoito" }
         assertEquals(5, biscoito.totalUnits)
         assertEquals(1745L, biscoito.subtotalCents)
+        // Single uniform price -> inferred fixed price mode (iFood stepper)
+        assertTrue(biscoito.isFixedPrice)
 
         val semNome = groups.first { !it.isNamed }
         assertEquals(CartGrouper.UNNAMED_LABEL, semNome.displayName)
@@ -67,9 +73,27 @@ class CartGrouperTest {
         val totalCents = groups.sumOf { it.subtotalCents }
         assertEquals(6423L, totalCents)
 
-        // Removing Frango drops total to R$ 24,44
         val withoutFrango = groups.filter { it.groupKey != "frango" }.sumOf { it.subtotalCents }
         assertEquals(2444L, withoutFrango)
+    }
+
+    @Test
+    fun `explicit fixed price preference and custom sort order are respected`() {
+        val items = listOf(
+            CartItem(1L, 1L, "Sabonete", "sabonete", 349L, 1, 100L),
+            CartItem(2L, 1L, "Frango", "frango", 1847L, 1, 200L),
+            CartItem(3L, 1L, "Frango", "frango", 2132L, 1, 300L)
+        )
+
+        val prefs = mapOf(
+            "sabonete" to GroupPreference(groupKey = "sabonete", isFixedPrice = false, sortOrder = 0),
+            "frango" to GroupPreference(groupKey = "frango", isFixedPrice = true, sortOrder = 1)
+        )
+
+        val groups = CartGrouper.groupItems(items, prefs)
+        assertEquals(listOf("sabonete", "frango"), groups.map { it.groupKey })
+        assertFalse(groups[0].isFixedPrice)
+        assertTrue(groups[1].isFixedPrice)
     }
 
     @Test

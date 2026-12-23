@@ -1,8 +1,13 @@
 package com.somou.app.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,13 +30,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,6 +47,7 @@ import com.somou.app.domain.util.CurrencyFormatter
 import com.somou.app.ui.theme.InputPriceTextStyle
 import com.somou.app.ui.theme.KeypadDigitTextStyle
 import com.somou.app.ui.theme.SomouThemeTokens
+import com.somou.app.ui.util.SomouHaptics
 
 @Composable
 fun NumpadPanel(
@@ -58,13 +66,21 @@ fun NumpadPanel(
     modifier: Modifier = Modifier
 ) {
     val colors = SomouThemeTokens.colors
-    val haptics = LocalHapticFeedback.current
+    val view = LocalView.current
 
-    fun tick(strong: Boolean = false) {
-        if (!hapticsEnabled) return
-        haptics.performHapticFeedback(
-            if (strong) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove
-        )
+    // Gentle tactile pop whenever the typed price updates so every digit feels alive
+    val priceScale = remember { Animatable(1f) }
+    LaunchedEffect(priceCents) {
+        if (priceCents > 0L) {
+            priceScale.snapTo(1.045f)
+            priceScale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessHigh
+                )
+            )
+        }
     }
 
     Column(
@@ -76,8 +92,8 @@ fun NumpadPanel(
             shape = RoundedCornerShape(16.dp),
             color = colors.surfaceElevated,
             border = BorderStroke(
-                width = 1.dp,
-                color = if (canSubmit) colors.accent.copy(alpha = 0.5f) else colors.outline
+                width = if (canSubmit) 1.5.dp else 1.dp,
+                color = if (canSubmit) colors.accent else colors.outline
             ),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -88,12 +104,19 @@ fun NumpadPanel(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .graphicsLayer {
+                            scaleX = priceScale.value
+                            scaleY = priceScale.value
+                        }
+                ) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
                             text = "R\$",
                             style = MaterialTheme.typography.titleMedium,
-                            color = colors.textSecondary,
+                            color = if (canSubmit) colors.accent else colors.textSecondary,
                             modifier = Modifier.padding(bottom = 4.dp, end = 4.dp)
                         )
                         Text(
@@ -107,12 +130,12 @@ fun NumpadPanel(
                     if (quantity > 1) {
                         Text(
                             text = if (canSubmit) {
-                                "$quantity × = ${CurrencyFormatter.formatCents(pendingSubtotalCents)}"
+                                "$quantity un. = ${CurrencyFormatter.formatCents(pendingSubtotalCents)}"
                             } else {
-                                "Quantidade: $quantity unidades"
+                                "Quantidade: $quantity un."
                             },
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.SemiBold,
                                 fontFeatureSettings = "tnum"
                             ),
                             color = colors.accent
@@ -122,19 +145,19 @@ fun NumpadPanel(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                // Quantity stepper (compact, thumb-friendly 40dp+ targets)
+                // Quantity stepper
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = colors.surface,
+                    color = colors.background,
                     border = BorderStroke(1.dp, colors.outline)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
-                                .size(width = 38.dp, height = 42.dp)
+                                .size(width = 36.dp, height = 40.dp)
                                 .clip(RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp))
                                 .clickable(enabled = quantity > 1) {
-                                    tick()
+                                    SomouHaptics.keyPress(view, hapticsEnabled)
                                     onDecrementQuantity()
                                 },
                             contentAlignment = Alignment.Center
@@ -142,7 +165,7 @@ fun NumpadPanel(
                             Icon(
                                 imageVector = Icons.Rounded.Remove,
                                 contentDescription = "Diminuir quantidade",
-                                tint = if (quantity > 1) colors.textPrimary else colors.textSecondary.copy(alpha = 0.4f),
+                                tint = if (quantity > 1) colors.textPrimary else colors.textSecondary.copy(alpha = 0.35f),
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -158,10 +181,10 @@ fun NumpadPanel(
 
                         Box(
                             modifier = Modifier
-                                .size(width = 38.dp, height = 42.dp)
+                                .size(width = 36.dp, height = 40.dp)
                                 .clip(RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp))
                                 .clickable {
-                                    tick()
+                                    SomouHaptics.keyPress(view, hapticsEnabled)
                                     onIncrementQuantity()
                                 },
                             contentAlignment = Alignment.Center
@@ -178,8 +201,8 @@ fun NumpadPanel(
             }
         }
 
-        // Thumb-zone POS numpad: 3 digit columns + 1 action column (C, ⌫, tall + Somar)
-        val keyHeight = 52.dp
+        // Ergonomic thumb-zone keypad (digits + Limpar + Adicionar)
+        val keyHeight = 48.dp
         val gap = 8.dp
         val totalGridHeight = (keyHeight * 4) + (gap * 3)
 
@@ -189,7 +212,6 @@ fun NumpadPanel(
                 .height(totalGridHeight),
             horizontalArrangement = Arrangement.spacedBy(gap)
         ) {
-            // Left: Digits 7-9, 4-6, 1-3, 00-0-⌫
             Column(
                 modifier = Modifier
                     .weight(3f)
@@ -197,120 +219,154 @@ fun NumpadPanel(
                 verticalArrangement = Arrangement.spacedBy(gap)
             ) {
                 Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(gap)
                 ) {
-                    DigitKey("7", Modifier.weight(1f).fillMaxHeight()) { tick(); onDigitPressed(7) }
-                    DigitKey("8", Modifier.weight(1f).fillMaxHeight()) { tick(); onDigitPressed(8) }
-                    DigitKey("9", Modifier.weight(1f).fillMaxHeight()) { tick(); onDigitPressed(9) }
+                    DigitKey("7", Modifier.weight(1f).fillMaxHeight()) {
+                        SomouHaptics.keyPress(view, hapticsEnabled)
+                        onDigitPressed(7)
+                    }
+                    DigitKey("8", Modifier.weight(1f).fillMaxHeight()) {
+                        SomouHaptics.keyPress(view, hapticsEnabled)
+                        onDigitPressed(8)
+                    }
+                    DigitKey("9", Modifier.weight(1f).fillMaxHeight()) {
+                        SomouHaptics.keyPress(view, hapticsEnabled)
+                        onDigitPressed(9)
+                    }
                 }
                 Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(gap)
                 ) {
-                    DigitKey("4", Modifier.weight(1f).fillMaxHeight()) { tick(); onDigitPressed(4) }
-                    DigitKey("5", Modifier.weight(1f).fillMaxHeight()) { tick(); onDigitPressed(5) }
-                    DigitKey("6", Modifier.weight(1f).fillMaxHeight()) { tick(); onDigitPressed(6) }
+                    DigitKey("4", Modifier.weight(1f).fillMaxHeight()) {
+                        SomouHaptics.keyPress(view, hapticsEnabled)
+                        onDigitPressed(4)
+                    }
+                    DigitKey("5", Modifier.weight(1f).fillMaxHeight()) {
+                        SomouHaptics.keyPress(view, hapticsEnabled)
+                        onDigitPressed(5)
+                    }
+                    DigitKey("6", Modifier.weight(1f).fillMaxHeight()) {
+                        SomouHaptics.keyPress(view, hapticsEnabled)
+                        onDigitPressed(6)
+                    }
                 }
                 Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(gap)
                 ) {
-                    DigitKey("1", Modifier.weight(1f).fillMaxHeight()) { tick(); onDigitPressed(1) }
-                    DigitKey("2", Modifier.weight(1f).fillMaxHeight()) { tick(); onDigitPressed(2) }
-                    DigitKey("3", Modifier.weight(1f).fillMaxHeight()) { tick(); onDigitPressed(3) }
+                    DigitKey("1", Modifier.weight(1f).fillMaxHeight()) {
+                        SomouHaptics.keyPress(view, hapticsEnabled)
+                        onDigitPressed(1)
+                    }
+                    DigitKey("2", Modifier.weight(1f).fillMaxHeight()) {
+                        SomouHaptics.keyPress(view, hapticsEnabled)
+                        onDigitPressed(2)
+                    }
+                    DigitKey("3", Modifier.weight(1f).fillMaxHeight()) {
+                        SomouHaptics.keyPress(view, hapticsEnabled)
+                        onDigitPressed(3)
+                    }
                 }
                 Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(gap)
                 ) {
                     DigitKey(
                         label = "00",
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         background = colors.keyOperatorBackground
-                    ) { tick(); onDoubleZeroPressed() }
-                    DigitKey("0", Modifier.weight(1f).fillMaxHeight()) { tick(); onDigitPressed(0) }
+                    ) {
+                        SomouHaptics.keyPress(view, hapticsEnabled)
+                        onDoubleZeroPressed()
+                    }
+                    DigitKey("0", Modifier.weight(1f).fillMaxHeight()) {
+                        SomouHaptics.keyPress(view, hapticsEnabled)
+                        onDigitPressed(0)
+                    }
                     KeySurface(
                         background = colors.keyOperatorBackground,
-                        onClick = { tick(); onBackspacePressed() },
+                        onClick = {
+                            SomouHaptics.keyPress(view, hapticsEnabled)
+                            onBackspacePressed()
+                        },
                         modifier = Modifier.weight(1f).fillMaxHeight()
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.Backspace,
                             contentDescription = "Apagar último dígito",
                             tint = colors.keyOperatorContent,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 }
             }
 
-            // Right: Clear (C) + Tall Primary "+ Somar" CTA
+            // Right column: "Limpar" + Tall "Adicionar" button (always clickable for friendly nudge!)
             Column(
                 modifier = Modifier
-                    .weight(1.05f)
+                    .weight(1.25f)
                     .fillMaxHeight(),
                 verticalArrangement = Arrangement.spacedBy(gap)
             ) {
                 KeySurface(
                     background = colors.keyOperatorBackground,
-                    onClick = { tick(); onClearPressed() },
+                    onClick = {
+                        SomouHaptics.keyPress(view, hapticsEnabled)
+                        onClearPressed()
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
                 ) {
                     Text(
-                        text = "C",
-                        style = KeypadDigitTextStyle.copy(
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.SemiBold
+                        text = "Limpar",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
                         ),
-                        color = colors.keyOperatorContent
+                        color = colors.keyOperatorContent,
+                        maxLines = 1
                     )
                 }
 
-                // Tall confirm CTA right under the right thumb
-                val ctaColor = if (canSubmit) colors.accent else colors.accent.copy(alpha = 0.35f)
-                val ctaContentColor = if (canSubmit) colors.onAccent else colors.onAccent.copy(alpha = 0.7f)
+                val ctaColor = if (canSubmit) colors.accent else colors.accent.copy(alpha = 0.25f)
+                val ctaContentColor = if (canSubmit) colors.onAccent else colors.onAccentSoft
                 KeySurface(
                     background = ctaColor,
                     onClick = {
                         if (canSubmit) {
-                            tick(strong = true)
-                            onSubmit()
+                            SomouHaptics.confirm(view, hapticsEnabled)
+                        } else {
+                            SomouHaptics.keyPress(view, hapticsEnabled)
                         }
+                        onSubmit()
                     },
-                    enabled = canSubmit,
                     modifier = Modifier
                         .weight(3f)
                         .fillMaxWidth()
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(horizontal = 4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = null,
                             tint = ctaContentColor,
-                            modifier = Modifier.size(30.dp)
+                            modifier = Modifier.size(26.dp)
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Somar",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontSize = 15.sp,
+                            text = "Adicionar",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
                             ),
-                            color = ctaContentColor
+                            color = ctaContentColor,
+                            maxLines = 1
                         )
                     }
                 }
@@ -334,7 +390,7 @@ private fun DigitKey(
     ) {
         Text(
             text = label,
-            style = KeypadDigitTextStyle,
+            style = KeypadDigitTextStyle.copy(fontSize = 22.sp),
             color = colors.keyContent
         )
     }
@@ -345,16 +401,29 @@ private fun KeySurface(
     background: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.93f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessHigh
+        ),
+        label = "key_press_scale"
+    )
     val shape = RoundedCornerShape(14.dp)
+
     Surface(
         modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(shape)
             .clickable(
-                enabled = enabled,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = ripple(bounded = true),
                 onClick = onClick
             ),

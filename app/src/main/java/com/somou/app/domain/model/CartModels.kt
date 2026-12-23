@@ -20,6 +20,13 @@ data class CartItem(
 }
 
 @Immutable
+data class GroupPreference(
+    val groupKey: String,
+    val isFixedPrice: Boolean? = null,
+    val sortOrder: Int? = null
+)
+
+@Immutable
 data class CartGroup(
     val id: String,
     val groupKey: String?,
@@ -27,10 +34,25 @@ data class CartGroup(
     val items: List<CartItem>,
     val subtotalCents: Long,
     val totalUnits: Int,
-    val lastUpdatedAt: Long
+    val lastUpdatedAt: Long,
+    val isFixedPrice: Boolean,
+    val hasExplicitPriceMode: Boolean = false,
+    val sortOrder: Int? = null
 ) {
     val isNamed: Boolean
         get() = groupKey != null
+
+    /**
+     * When fixed-price, the single representative price used by the quick iFood "+1 / -1" stepper.
+     */
+    val primaryUnitPriceCents: Long
+        get() = items.lastOrNull()?.unitPriceCents ?: 0L
+
+    /**
+     * True when every entry in this group shares the same unit price.
+     */
+    val hasUniformPrice: Boolean
+        get() = items.map { it.unitPriceCents }.distinct().size <= 1
 }
 
 @Immutable

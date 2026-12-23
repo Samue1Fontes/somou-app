@@ -23,7 +23,9 @@ object DatabaseModule {
         context,
         SomouDatabase::class.java,
         "somou.db"
-    ).build()
+    )
+        .addMigrations(SomouDatabase.MIGRATION_1_2)
+        .build()
 
     @Provides
     fun provideShoppingDao(database: SomouDatabase): ShoppingDao =

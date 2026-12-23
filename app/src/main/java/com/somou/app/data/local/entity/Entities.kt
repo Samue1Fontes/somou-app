@@ -6,6 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.somou.app.domain.model.CartItem
+import com.somou.app.domain.model.GroupPreference
 import com.somou.app.domain.model.ShoppingTrip
 
 @Entity(tableName = "shopping_trips")
@@ -76,6 +77,36 @@ data class CartItemEntity(
             createdAt = item.createdAt
         )
     }
+}
+
+@Entity(
+    tableName = "group_preferences",
+    primaryKeys = ["trip_id", "group_key"],
+    foreignKeys = [
+        ForeignKey(
+            entity = ShoppingTripEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["trip_id"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index(value = ["trip_id"])]
+)
+data class GroupPreferenceEntity(
+    @ColumnInfo(name = "trip_id")
+    val tripId: Long,
+    @ColumnInfo(name = "group_key")
+    val groupKey: String,
+    @ColumnInfo(name = "is_fixed_price")
+    val isFixedPrice: Boolean? = null,
+    @ColumnInfo(name = "sort_order")
+    val sortOrder: Int? = null
+) {
+    fun toDomain(): GroupPreference = GroupPreference(
+        groupKey = groupKey,
+        isFixedPrice = isFixedPrice,
+        sortOrder = sortOrder
+    )
 }
 
 data class TripSummaryRow(

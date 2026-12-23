@@ -61,11 +61,11 @@ class MainActivity : ComponentActivity() {
 
             val systemDark = isSystemInDarkTheme()
             val isDarkTheme = when (themePreference.appearance) {
-                ThemeAppearance.SYSTEM -> systemDark
                 ThemeAppearance.LIGHT -> false
                 ThemeAppearance.DARK -> true
+                ThemeAppearance.SYSTEM -> systemDark
             }
-            val resolvedPalette = themePreference.resolvePalette(isDarkTheme)
+            val resolvedPalette = themePreference.resolvePalette()
 
             var currentRoute by remember { mutableStateOf(SomouRoute.CART) }
             var showThemePicker by remember { mutableStateOf(false) }
@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
             ThemeTransitionContainer(
                 paletteId = resolvedPalette,
                 darkTheme = isDarkTheme
-            ) { _, _ ->
+            ) { _, renderedDark ->
                 AnimatedContent(
                     targetState = currentRoute,
                     transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -100,8 +100,10 @@ class MainActivity : ComponentActivity() {
                         SomouRoute.CART -> CartScreen(
                             uiState = cartState,
                             events = cartViewModel.events,
+                            isDarkTheme = renderedDark,
                             hapticsEnabled = themePreference.hapticsEnabled,
                             onOpenHistory = { currentRoute = SomouRoute.HISTORY },
+                            onToggleLightDark = { themeViewModel.toggleLightDark(renderedDark) },
                             onOpenThemePicker = { showThemePicker = true },
                             onDigitPressed = cartViewModel::onDigitPressed,
                             onDoubleZeroPressed = cartViewModel::onDoubleZeroPressed,
@@ -115,10 +117,15 @@ class MainActivity : ComponentActivity() {
                             onToggleNameEditor = cartViewModel::onToggleNameEditor,
                             onToggleGroupExpanded = cartViewModel::onToggleGroupExpanded,
                             onAddMoreToGroup = cartViewModel::onAddMoreToGroup,
+                            onIncrementGroupUnit = cartViewModel::onIncrementGroupUnit,
+                            onDecrementGroupUnit = cartViewModel::onDecrementGroupUnit,
+                            onIncrementItem = cartViewModel::onIncrementItemQuantity,
+                            onDecrementItem = cartViewModel::onDecrementItemQuantity,
+                            onToggleGroupFixedPrice = cartViewModel::onToggleGroupFixedPrice,
+                            onReorderGroups = cartViewModel::onReorderGroups,
                             onSubmitItem = cartViewModel::onSubmitItem,
                             onUpdateItem = cartViewModel::onUpdateItem,
                             onRenameGroup = cartViewModel::onRenameGroup,
-                            onRemoveItem = cartViewModel::onRemoveItem,
                             onRemoveGroup = cartViewModel::onRemoveGroup,
                             onClearCart = cartViewModel::onClearCart,
                             onStartNewTrip = cartViewModel::onStartNewTrip,

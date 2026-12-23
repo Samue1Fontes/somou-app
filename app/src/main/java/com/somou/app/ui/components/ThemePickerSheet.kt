@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,8 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,7 +52,7 @@ fun ThemePickerSheet(
     preference: ThemePreference,
     onDismiss: () -> Unit,
     onSelectAppearance: (ThemeAppearance) -> Unit,
-    onSelectPalette: (SomouPaletteId?) -> Unit,
+    onSelectPalette: (SomouPaletteId) -> Unit,
     onToggleHaptics: (Boolean) -> Unit
 ) {
     val colors = SomouThemeTokens.colors
@@ -70,40 +68,40 @@ fun ThemePickerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
+                .padding(start = 20.dp, end = 20.dp, bottom = 28.dp)
         ) {
             Text(
-                text = "Aparência e Temas",
+                text = "Temas e aparência",
                 style = MaterialTheme.typography.titleLarge,
                 color = colors.textPrimary
             )
             Text(
-                text = "Cada paleta tem seu modo claro e escuro harmonizado.",
+                text = "5 temas harmonizados, cada um com modo claro e escuro.",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Light / Dark / System segmented control
+            // Claro / Escuro / Sistema selector
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(colors.surface)
+                    .background(colors.background)
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 ThemeAppearance.entries.forEach { mode ->
                     val selected = preference.appearance == mode
                     val icon = when (mode) {
-                        ThemeAppearance.SYSTEM -> Icons.Rounded.SettingsBrightness
                         ThemeAppearance.LIGHT -> Icons.Rounded.LightMode
                         ThemeAppearance.DARK -> Icons.Rounded.DarkMode
+                        ThemeAppearance.SYSTEM -> Icons.Rounded.SettingsBrightness
                     }
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = if (selected) colors.surfaceElevated else colors.surface,
+                        color = if (selected) colors.surfaceElevated else Color.Transparent,
                         shadowElevation = if (selected) 1.dp else 0.dp,
                         modifier = Modifier
                             .weight(1f)
@@ -134,13 +132,11 @@ fun ThemePickerSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Haptics toggle
+            // Haptics switch
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -151,7 +147,7 @@ fun ThemePickerSheet(
                         color = colors.textPrimary
                     )
                     Text(
-                        text = "Retorno tátil sutil ao digitar preços",
+                        text = "Retorno tátil ao tocar nos números",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )
@@ -166,65 +162,12 @@ fun ThemePickerSheet(
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             HorizontalDivider(color = colors.outline, thickness = 0.8.dp)
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(380.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 24.dp)
-            ) {
-                // Default pairing row: Azimov (Light) + Obsidian (Dark)
-                item(key = "default_pair") {
-                    val isDefaultSelected = preference.selectedPalette == null
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (isDefaultSelected) colors.accentSoft.copy(alpha = 0.45f) else colors.surface,
-                        border = BorderStroke(
-                            width = if (isDefaultSelected) 1.5.dp else 1.dp,
-                            color = if (isDefaultSelected) colors.accent else colors.outline
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelectPalette(null) }
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            DualSwatchPreview(
-                                lightBg = SomouPalettes.Azimov.light.background,
-                                lightAccent = SomouPalettes.Azimov.light.accent,
-                                darkBg = SomouPalettes.Obsidian.dark.background,
-                                darkAccent = SomouPalettes.Obsidian.dark.accent
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Padrão Somou (Auto)",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = colors.textPrimary
-                                )
-                                Text(
-                                    text = "Azimov no claro • Obsidian no escuro",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.textSecondary
-                                )
-                            }
-                            if (isDefaultSelected) {
-                                SelectedBadge()
-                            }
-                        }
-                    }
-                }
-
-                // All 15 individual palettes (each with Light + Dark!)
-                items(SomouPalettes.all, key = { it.id.name }) { pair ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SomouPalettes.all.forEach { pair ->
                     PaletteRow(
                         pair = pair,
                         selected = preference.selectedPalette == pair.id,
@@ -245,7 +188,7 @@ private fun PaletteRow(
     val colors = SomouThemeTokens.colors
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = if (selected) colors.accentSoft.copy(alpha = 0.45f) else colors.surface,
+        color = if (selected) colors.accentSoft.copy(alpha = 0.45f) else colors.background,
         border = BorderStroke(
             width = if (selected) 1.5.dp else 1.dp,
             color = if (selected) colors.accent else colors.outline
@@ -261,7 +204,7 @@ private fun PaletteRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             DualSwatchPreview(
-                lightBg = pair.light.background,
+                lightBg = pair.light.surface,
                 lightAccent = pair.light.accent,
                 darkBg = pair.dark.background,
                 darkAccent = pair.dark.accent
@@ -284,7 +227,20 @@ private fun PaletteRow(
                 )
             }
             if (selected) {
-                SelectedBadge()
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .background(colors.accent),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = "Selecionado",
+                        tint = colors.onAccent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
             }
         }
     }
@@ -292,10 +248,10 @@ private fun PaletteRow(
 
 @Composable
 private fun DualSwatchPreview(
-    lightBg: androidx.compose.ui.graphics.Color,
-    lightAccent: androidx.compose.ui.graphics.Color,
-    darkBg: androidx.compose.ui.graphics.Color,
-    darkAccent: androidx.compose.ui.graphics.Color
+    lightBg: Color,
+    lightAccent: Color,
+    darkBg: Color,
+    darkAccent: Color
 ) {
     val borderColor = SomouThemeTokens.colors.outline
     Row(
@@ -329,24 +285,5 @@ private fun DualSwatchPreview(
                     .background(darkAccent)
             )
         }
-    }
-}
-
-@Composable
-private fun SelectedBadge() {
-    val colors = SomouThemeTokens.colors
-    Box(
-        modifier = Modifier
-            .size(26.dp)
-            .clip(CircleShape)
-            .background(colors.accent),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Check,
-            contentDescription = "Selecionado",
-            tint = colors.onAccent,
-            modifier = Modifier.size(16.dp)
-        )
     }
 }

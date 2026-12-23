@@ -43,17 +43,23 @@ class HistoryViewModel @Inject constructor(
         if (id == null) flowOf(emptyList()) else shoppingRepository.observeItemsForTrip(id)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val selectedTripPrefs = selectedTripId.flatMapLatest { id ->
+        if (id == null) flowOf(emptyMap()) else shoppingRepository.observeGroupPreferencesForTrip(id)
+    }
+
     val uiState: StateFlow<HistoryUiState> = combine(
         shoppingRepository.observeHistory(),
         selectedTripId,
-        selectedTripItems
-    ) { trips, selectedId, items ->
+        selectedTripItems,
+        selectedTripPrefs
+    ) { trips, selectedId, items, prefs ->
         val detail = if (selectedId != null) {
             val summary = trips.firstOrNull { it.id == selectedId }
             summary?.let {
                 HistoryTripDetailState(
                     summary = it,
-                    groups = CartGrouper.groupItems(items)
+                    groups = CartGrouper.groupItems(items, prefs)
                 )
             }
         } else {

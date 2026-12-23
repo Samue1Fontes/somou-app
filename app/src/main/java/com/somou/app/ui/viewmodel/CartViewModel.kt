@@ -83,10 +83,11 @@ class CartViewModel @Inject constructor(
 
     val uiState: StateFlow<CartUiState> = combine(
         shoppingRepository.observeActiveItems(),
+        shoppingRepository.observeActiveGroupPreferences(),
         inputState,
         undoStack
-    ) { items, input, stack ->
-        val groups = CartGrouper.groupItems(items)
+    ) { items, groupPrefs, input, stack ->
+        val groups = CartGrouper.groupItems(items, groupPrefs)
         val totalCents = items.sumOf { it.subtotalCents }
         val totalUnits = items.sumOf { it.quantity }
         val recentNames = CartGrouper.recentGroupNames(groups)
@@ -165,12 +166,6 @@ class CartViewModel @Inject constructor(
         }
     }
 
-    fun onSetQuantity(qty: Int) {
-        inputState.update { state ->
-            state.copy(quantity = qty.coerceIn(1, 999))
-        }
-    }
-
     fun onNameChanged(name: String) {
         inputState.update { state ->
             state.copy(nameInput = name.take(40))
@@ -207,8 +202,8 @@ class CartViewModel @Inject constructor(
     }
 
     /**
-     * Path 1 from business rules: tap "Adicionar mais" on a group card,
-     * pre-filling the name clearly and resetting price/qty so the user just types the price.
+     * Used for variable-price groups (e.g., Frango) — pre-fills the name so the user just types
+     * the price of the next piece and taps Adicionar.
      */
     fun onAddMoreToGroup(group: CartGroup) {
         if (!group.isNamed) return
@@ -224,17 +219,21 @@ class CartViewModel @Inject constructor(
 
     /**
      * Adds the current price × quantity to the cart.
-     * Per business rule 4: after summing a named item, the name stays filled and visible.
+     * Keeps the entered name filled and visible for rapid consecutive entries.
      */
     fun onSubmitItem() {
         val current = inputState.value
-        if (current.priceCents <= 0L) return
+        if (current.priceCents <= 0L) {
+            viewModelScope.launch {
+                _events.emit(CartEvent.ShowInfoSnackbar("Digite um preço maior que zero"))
+            }
+            return
+        }
 
         val cleanedName = NameNormalizer.cleanDisplayName(current.nameInput)
         val price = current.priceCents
         val qty = current.quantity
 
-        // Reset price & quantity immediately for snappy rapid entry; keep name intact (rule 4).
         inputState.update { state ->
             state.copy(
                 priceCents = 0L,
@@ -251,13 +250,87 @@ class CartViewModel @Inject constructor(
             )
             val label = saved.rawName ?: CartGrouper.UNNAMED_LABEL
             val msg = if (saved.quantity > 1) {
-                "Somado: ${saved.quantity}× $label"
+                "Adicionado: ${saved.quantity}× $label"
             } else {
-                "Somado: $label (${CurrencyFormatter.formatCents(saved.unitPriceCents)})"
+                "Adicionado: $label (${CurrencyFormatter.formatCents(saved.unitPriceCents)})"
             }
             pushUndo(UndoAction.ItemAdded(itemId = saved.id, message = msg))
             _events.emit(CartEvent.ItemAddedFeedback)
             _events.emit(CartEvent.ShowUndoSnackbar(msg))
+        }
+    }
+
+    /**
+     * iFood-style "+1" directly on a fixed-price group card.
+     * Increments the representative entry's quantity without retyping the price.
+     */
+    fun onIncrementGroupUnit(group: CartGroup) {
+        val targetItem = group.items.lastOrNull() ?: return
+        onIncrementItemQuantity(targetItem)
+    }
+
+    /**
+     * iFood-style "-1 / trash" directly on a fixed-price group card.
+     * Decrements quantity or removes the entry (with undo!) when quantity is 1.
+     */
+    fun onDecrementGroupUnit(group: CartGroup) {
+        val targetItem = group.items.lastOrNull() ?: return
+        onDecrementItemQuantity(targetItem)
+    }
+
+    fun onIncrementItemQuantity(item: CartItem) {
+        if (item.quantity >= 999) return
+        viewModelScope.launch {
+            val previous = shoppingRepository.updateItem(
+                itemId = item.id,
+                unitPriceCents = item.unitPriceCents,
+                quantity = item.quantity + 1,
+                rawName = item.rawName
+            ) ?: return@launch
+            pushUndo(UndoAction.ItemEdited(previousItem = previous, message = "Quantidade ajustada"))
+        }
+    }
+
+    fun onDecrementItemQuantity(item: CartItem) {
+        if (item.quantity <= 1) {
+            onRemoveItem(item)
+            return
+        }
+        viewModelScope.launch {
+            val previous = shoppingRepository.updateItem(
+                itemId = item.id,
+                unitPriceCents = item.unitPriceCents,
+                quantity = item.quantity - 1,
+                rawName = item.rawName
+            ) ?: return@launch
+            pushUndo(UndoAction.ItemEdited(previousItem = previous, message = "Quantidade ajustada"))
+        }
+    }
+
+    /**
+     * Toggles whether a group uses Fixed price (quick iFood +1/-1 stepper)
+     * or Variable price (tapping adds a new price entry, e.g., Frango).
+     */
+    fun onToggleGroupFixedPrice(group: CartGroup, isFixedPrice: Boolean) {
+        val prefKey = CartGrouper.prefKeyFor(group)
+        viewModelScope.launch {
+            shoppingRepository.setGroupFixedPrice(prefKey, isFixedPrice)
+            val label = if (isFixedPrice) {
+                "\"${group.displayName}\" agora tem preço fixo"
+            } else {
+                "\"${group.displayName}\" agora permite preços diferentes"
+            }
+            _events.emit(CartEvent.ShowInfoSnackbar(label))
+        }
+    }
+
+    /**
+     * Persists a user-defined group order after a long-press drag & drop.
+     */
+    fun onReorderGroups(orderedGroups: List<CartGroup>) {
+        val prefKeys = orderedGroups.map(CartGrouper::prefKeyFor)
+        viewModelScope.launch {
+            shoppingRepository.saveGroupOrder(prefKeys)
         }
     }
 
@@ -284,7 +357,6 @@ class CartViewModel @Inject constructor(
             val displayNew = NameNormalizer.cleanDisplayName(newName) ?: CartGrouper.UNNAMED_LABEL
             val msg = "Grupo renomeado para $displayNew"
             pushUndo(UndoAction.GroupRenamed(previousItems = previousItems, message = msg))
-            // Keep active input synchronized if the user was summing into this group.
             val currentInputKey = NameNormalizer.toGroupKey(inputState.value.nameInput)
             if (currentInputKey == oldKey) {
                 inputState.update { it.copy(nameInput = NameNormalizer.cleanDisplayName(newName).orEmpty()) }
@@ -344,9 +416,7 @@ class CartViewModel @Inject constructor(
     fun onStartNewTrip() {
         viewModelScope.launch {
             val (archivedTripId, newTripId) = shoppingRepository.startNewTrip()
-            inputState.update {
-                CartInputState()
-            }
+            inputState.update { CartInputState() }
             if (archivedTripId != null) {
                 val msg = "Feira salva no histórico"
                 pushUndo(
@@ -371,28 +441,20 @@ class CartViewModel @Inject constructor(
 
         viewModelScope.launch {
             when (last) {
-                is UndoAction.ItemAdded -> {
-                    shoppingRepository.deleteItem(last.itemId)
-                }
-                is UndoAction.ItemEdited -> {
-                    shoppingRepository.restoreItem(last.previousItem)
-                }
-                is UndoAction.ItemsRemoved -> {
-                    shoppingRepository.restoreItems(last.removedItems)
-                }
-                is UndoAction.GroupRenamed -> {
-                    shoppingRepository.restoreItems(last.previousItems)
-                }
-                is UndoAction.TripArchived -> {
-                    shoppingRepository.undoStartNewTrip(last.archivedTripId, last.newTripId)
-                }
+                is UndoAction.ItemAdded -> shoppingRepository.deleteItem(last.itemId)
+                is UndoAction.ItemEdited -> shoppingRepository.restoreItem(last.previousItem)
+                is UndoAction.ItemsRemoved -> shoppingRepository.restoreItems(last.removedItems)
+                is UndoAction.GroupRenamed -> shoppingRepository.restoreItems(last.previousItems)
+                is UndoAction.TripArchived -> shoppingRepository.undoStartNewTrip(
+                    last.archivedTripId,
+                    last.newTripId
+                )
             }
         }
     }
 
     private fun pushUndo(action: UndoAction) {
         undoStack.update { current ->
-            // Retain up to 20 recent undoable actions for rock-solid safety without unbounded growth.
             (current + action).takeLast(20)
         }
     }

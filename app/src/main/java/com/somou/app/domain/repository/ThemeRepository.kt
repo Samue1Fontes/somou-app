@@ -9,6 +9,6 @@ interface ThemeRepository {
     val themePreference: Flow<ThemePreference>
 
     suspend fun setAppearance(appearance: ThemeAppearance)
-    suspend fun setPalette(paletteId: SomouPaletteId?)
+    suspend fun setPalette(paletteId: SomouPaletteId)
     suspend fun setHapticsEnabled(enabled: Boolean)
 }

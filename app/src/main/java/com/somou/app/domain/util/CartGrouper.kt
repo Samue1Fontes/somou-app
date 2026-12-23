@@ -2,17 +2,22 @@ package com.somou.app.domain.util
 
 import com.somou.app.domain.model.CartGroup
 import com.somou.app.domain.model.CartItem
+import com.somou.app.domain.model.GroupPreference
 
 object CartGrouper {
     const val UNNAMED_LABEL = "Sem nome"
 
     /**
-     * Groups cart items following the Somou business rules:
+     * Groups cart items following Somou business rules:
      * - Items sharing the same normalized group key belong to the same group.
      * - Unnamed items never group with each other (each forms its own row).
-     * - Groups are ordered by most recently updated first so the item just added is right at hand.
+     * - Explicit [preferences] control fixed-vs-variable price mode and drag-reordered [sortOrder].
+     * - Without explicit price mode, a group is fixed-price when all its entries share the same unit price.
      */
-    fun groupItems(items: List<CartItem>): List<CartGroup> {
+    fun groupItems(
+        items: List<CartItem>,
+        preferences: Map<String, GroupPreference> = emptyMap()
+    ): List<CartGroup> {
         if (items.isEmpty()) return emptyList()
 
         val namedBuckets = linkedMapOf<String, MutableList<CartItem>>()
@@ -21,14 +26,19 @@ object CartGrouper {
         for (item in items) {
             val key = item.groupKey
             if (key.isNullOrBlank()) {
+                val prefKey = unnamedPrefKey(item.id)
+                val pref = preferences[prefKey]
                 unnamedGroups += CartGroup(
-                    id = "unnamed_${item.id}",
+                    id = prefKey,
                     groupKey = null,
                     displayName = UNNAMED_LABEL,
                     items = listOf(item),
                     subtotalCents = item.subtotalCents,
                     totalUnits = item.quantity,
-                    lastUpdatedAt = item.createdAt
+                    lastUpdatedAt = item.createdAt,
+                    isFixedPrice = pref?.isFixedPrice ?: true,
+                    hasExplicitPriceMode = pref?.isFixedPrice != null,
+                    sortOrder = pref?.sortOrder
                 )
             } else {
                 namedBuckets.getOrPut(key) { mutableListOf() }.add(item)
@@ -36,9 +46,12 @@ object CartGrouper {
         }
 
         val namedGroups = namedBuckets.map { (key, groupItems) ->
-            // Earliest non-blank display name preserves how the user first named the group.
             val sortedItems = groupItems.sortedBy { it.createdAt }
             val displayName = sortedItems.firstOrNull { !it.rawName.isNullOrBlank() }?.rawName ?: key
+            val pref = preferences[key]
+            val uniformPrice = sortedItems.map { it.unitPriceCents }.distinct().size <= 1
+            val isFixed = pref?.isFixedPrice ?: uniformPrice
+
             CartGroup(
                 id = "group_$key",
                 groupKey = key,
@@ -46,13 +59,28 @@ object CartGrouper {
                 items = sortedItems,
                 subtotalCents = sortedItems.sumOf { it.subtotalCents },
                 totalUnits = sortedItems.sumOf { it.quantity },
-                lastUpdatedAt = sortedItems.maxOf { it.createdAt }
+                lastUpdatedAt = sortedItems.maxOf { it.createdAt },
+                isFixedPrice = isFixed,
+                hasExplicitPriceMode = pref?.isFixedPrice != null,
+                sortOrder = pref?.sortOrder
             )
         }
 
-        return (namedGroups + unnamedGroups)
-            .sortedByDescending { it.lastUpdatedAt }
+        return (namedGroups + unnamedGroups).sortedWith(
+            compareBy<CartGroup> { it.sortOrder ?: Int.MIN_VALUE }
+                .thenByDescending { it.lastUpdatedAt }
+        )
     }
+
+    /**
+     * Key used in `group_preferences` for an unnamed single-item group so drag ordering works on it too.
+     */
+    fun unnamedPrefKey(itemId: Long): String = "unnamed_$itemId"
+
+    /**
+     * Storage key used in `group_preferences` for any [CartGroup].
+     */
+    fun prefKeyFor(group: CartGroup): String = group.groupKey ?: group.id
 
     /**
      * Returns unique display names ordered by most recently used in the current trip.

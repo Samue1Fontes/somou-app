@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.somou.app.data.local.entity.CartItemEntity
+import com.somou.app.data.local.entity.GroupPreferenceEntity
 import com.somou.app.data.local.entity.ShoppingTripEntity
 import com.somou.app.data.local.entity.TripSummaryRow
 import kotlinx.coroutines.flow.Flow
@@ -79,6 +80,47 @@ interface ShoppingDao {
     @Query("DELETE FROM cart_items WHERE trip_id = :tripId")
     suspend fun deleteAllItemsInTrip(tripId: Long)
 
+    // Group preferences (fixed/variable price mode + drag-reordered sort order)
+    @Query("SELECT * FROM group_preferences WHERE trip_id = :tripId")
+    fun observeGroupPreferences(tripId: Long): Flow<List<GroupPreferenceEntity>>
+
+    @Query("SELECT * FROM group_preferences WHERE trip_id = :tripId AND group_key = :groupKey LIMIT 1")
+    suspend fun getGroupPreference(tripId: Long, groupKey: String): GroupPreferenceEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertGroupPreference(pref: GroupPreferenceEntity)
+
+    @Query("DELETE FROM group_preferences WHERE trip_id = :tripId")
+    suspend fun deleteAllGroupPreferencesInTrip(tripId: Long)
+
+    @Transaction
+    suspend fun setGroupFixedPrice(tripId: Long, groupKey: String, isFixedPrice: Boolean) {
+        val current = getGroupPreference(tripId, groupKey)
+        upsertGroupPreference(
+            GroupPreferenceEntity(
+                tripId = tripId,
+                groupKey = groupKey,
+                isFixedPrice = isFixedPrice,
+                sortOrder = current?.sortOrder
+            )
+        )
+    }
+
+    @Transaction
+    suspend fun saveGroupOrder(tripId: Long, orderedGroupPrefKeys: List<String>) {
+        orderedGroupPrefKeys.forEachIndexed { index, key ->
+            val current = getGroupPreference(tripId, key)
+            upsertGroupPreference(
+                GroupPreferenceEntity(
+                    tripId = tripId,
+                    groupKey = key,
+                    isFixedPrice = current?.isFixedPrice,
+                    sortOrder = index
+                )
+            )
+        }
+    }
+
     @Query(
         """
         SELECT
@@ -114,7 +156,6 @@ interface ShoppingDao {
                 closeTrip(current.id, now)
                 current.id
             } else {
-                // Empty trip is discarded instead of cluttering history.
                 deleteTripById(current.id)
                 null
             }

@@ -35,7 +35,7 @@ class DataStoreThemeRepository @Inject constructor(
         .map { prefs ->
             val appearance = prefs[Keys.APPEARANCE]
                 ?.let { raw -> ThemeAppearance.entries.firstOrNull { it.name == raw } }
-                ?: ThemeAppearance.SYSTEM
+                ?: ThemeAppearance.LIGHT
             val palette = SomouPaletteId.fromStorageName(prefs[Keys.PALETTE])
             val haptics = prefs[Keys.HAPTICS] ?: true
             ThemePreference(
@@ -51,13 +51,9 @@ class DataStoreThemeRepository @Inject constructor(
         }
     }
 
-    override suspend fun setPalette(paletteId: SomouPaletteId?) {
+    override suspend fun setPalette(paletteId: SomouPaletteId) {
         dataStore.edit { prefs ->
-            if (paletteId == null) {
-                prefs.remove(Keys.PALETTE)
-            } else {
-                prefs[Keys.PALETTE] = paletteId.name
-            }
+            prefs[Keys.PALETTE] = paletteId.name
         }
     }
 
