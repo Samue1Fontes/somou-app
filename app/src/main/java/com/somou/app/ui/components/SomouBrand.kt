@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -45,8 +46,8 @@ private val BrandOrangeDark = Color(0xFFF07224)
 private val BrandInk = Color(0xFF111114)
 
 /**
- * Proprietary Somou? symbol: sculpted orange '?' whose lower dot is a crisp '+'.
- * Drawn as pure vector geometry so it stays razor-sharp at every size and density.
+ * Proprietary Somou? symbol: bold sculptural orange '?' whose lower dot is a crisp '+'.
+ * Drawn in pure vector geometry so it stays razor-sharp at every density and animates smoothly.
  */
 @Composable
 fun SomouQuestionPlusMark(
@@ -55,7 +56,8 @@ fun SomouQuestionPlusMark(
     plusColor: Color,
     modifier: Modifier = Modifier,
     qOffsetY: Float = 0f,
-    plusScale: Float = 1f
+    plusScale: Float = 1f,
+    plusRotation: Float = 0f
 ) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
@@ -63,20 +65,20 @@ fun SomouQuestionPlusMark(
         fun px(v: Float) = v * w / 1000f
         fun py(v: Float) = v * h / 1000f
 
-        val strokeWidth = px(134f)
+        val strokeWidth = px(146f)
         val hookPath = Path().apply {
-            moveTo(px(300f), py(312f) + qOffsetY)
+            moveTo(px(292f), py(316f) + qOffsetY)
             cubicTo(
-                px(300f), py(130f) + qOffsetY,
-                px(700f), py(130f) + qOffsetY,
-                px(700f), py(312f) + qOffsetY
+                px(292f), py(122f) + qOffsetY,
+                px(708f), py(122f) + qOffsetY,
+                px(708f), py(316f) + qOffsetY
             )
             cubicTo(
-                px(700f), py(445f) + qOffsetY,
-                px(500f), py(452f) + qOffsetY,
-                px(500f), py(555f) + qOffsetY
+                px(708f), py(452f) + qOffsetY,
+                px(500f), py(458f) + qOffsetY,
+                px(500f), py(562f) + qOffsetY
             )
-            lineTo(px(500f), py(585f) + qOffsetY)
+            lineTo(px(500f), py(590f) + qOffsetY)
         }
         drawPath(
             path = hookPath,
@@ -84,25 +86,26 @@ fun SomouQuestionPlusMark(
             style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
         )
 
-        // Crisp '+' replacing the dot of '?'
         val cx = px(500f)
-        val cy = py(815f)
-        val arm = px(225f) * plusScale
-        val thick = px(88f) * plusScale
-        val radius = px(22f) * plusScale
+        val cy = py(822f)
+        val arm = px(242f) * plusScale
+        val thick = px(98f) * plusScale
+        val radius = px(26f) * plusScale
 
-        drawRoundRect(
-            color = plusColor,
-            topLeft = Offset(cx - thick / 2f, cy - arm / 2f),
-            size = Size(thick, arm),
-            cornerRadius = CornerRadius(radius, radius)
-        )
-        drawRoundRect(
-            color = plusColor,
-            topLeft = Offset(cx - arm / 2f, cy - thick / 2f),
-            size = Size(arm, thick),
-            cornerRadius = CornerRadius(radius, radius)
-        )
+        rotate(degrees = plusRotation, pivot = Offset(cx, cy)) {
+            drawRoundRect(
+                color = plusColor,
+                topLeft = Offset(cx - thick / 2f, cy - arm / 2f),
+                size = Size(thick, arm),
+                cornerRadius = CornerRadius(radius, radius)
+            )
+            drawRoundRect(
+                color = plusColor,
+                topLeft = Offset(cx - arm / 2f, cy - thick / 2f),
+                size = Size(arm, thick),
+                cornerRadius = CornerRadius(radius, radius)
+            )
+        }
     }
 }
 
@@ -142,42 +145,63 @@ fun SomouWordmark(
 }
 
 /**
- * Sleek, snappy launch splash (~650ms) featuring the approved White + Orange ? + Black + identity.
+ * Cinematic brand launch animation (~1.05s) matching the deep-black launcher icon seamlessly:
+ * 1. Orange '?' drops in with an elastic spring settle.
+ * 2. White '+' pops beneath it with a playful 90-degree twist.
+ * 3. Crisp white 'Somou' reveals beside the mark forming the full signature lockup.
  */
 @Composable
 fun SomouSplashOverlay(
     onFinished: () -> Unit
 ) {
-    val wordAlpha = remember { Animatable(0f) }
-    val wordScale = remember { Animatable(0.88f) }
-    val qBounce = remember { Animatable(-28f) }
+    val qOffsetY = remember { Animatable(-70f) }
+    val qScale = remember { Animatable(0.7f) }
     val plusScale = remember { Animatable(0f) }
+    val plusRotation = remember { Animatable(-90f) }
+    val wordAlpha = remember { Animatable(0f) }
+    val wordOffsetX = remember { Animatable(24f) }
     val overlayAlpha = remember { Animatable(1f) }
 
     LaunchedEffect(Unit) {
-        launch { wordAlpha.animateTo(1f, tween(200, easing = FastOutSlowInEasing)) }
         launch {
-            wordScale.animateTo(
-                1f,
-                spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
-            )
-        }
-        launch {
-            delay(80L)
-            qBounce.animateTo(
+            qOffsetY.animateTo(
                 0f,
                 spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)
             )
         }
         launch {
-            delay(170L)
+            qScale.animateTo(
+                1f,
+                spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
+            )
+        }
+        launch {
+            delay(140L)
             plusScale.animateTo(
                 1f,
                 spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
             )
         }
-        delay(620L)
-        overlayAlpha.animateTo(0f, tween(220, easing = FastOutSlowInEasing))
+        launch {
+            delay(140L)
+            plusRotation.animateTo(
+                0f,
+                spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow)
+            )
+        }
+        launch {
+            delay(280L)
+            wordAlpha.animateTo(1f, tween(280, easing = FastOutSlowInEasing))
+        }
+        launch {
+            delay(280L)
+            wordOffsetX.animateTo(
+                0f,
+                spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
+            )
+        }
+        delay(920L)
+        overlayAlpha.animateTo(0f, tween(240, easing = FastOutSlowInEasing))
         onFinished()
     }
 
@@ -185,34 +209,39 @@ fun SomouSplashOverlay(
         modifier = Modifier
             .fillMaxSize()
             .alpha(overlayAlpha.value)
-            .background(Color.White),
+            .background(BrandInk),
         contentAlignment = Alignment.Center
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.graphicsLayer {
-                alpha = wordAlpha.value
-                scaleX = wordScale.value
-                scaleY = wordScale.value
-            }
+            horizontalArrangement = Arrangement.Center
         ) {
             Text(
                 text = "Somou",
                 fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.Black,
-                fontSize = 42.sp,
+                fontSize = 44.sp,
                 letterSpacing = (-1.6).sp,
-                color = BrandInk
+                color = Color.White,
+                modifier = Modifier.graphicsLayer {
+                    alpha = wordAlpha.value
+                    translationX = wordOffsetX.value
+                }
             )
-            Spacer(modifier = Modifier.width(1.dp))
+            Spacer(modifier = Modifier.width(2.dp))
             SomouQuestionPlusMark(
-                size = 42.dp,
-                qColor = BrandOrangeLight,
-                plusColor = BrandInk,
-                qOffsetY = qBounce.value,
+                size = 46.dp,
+                qColor = BrandOrangeDark,
+                plusColor = Color.White,
+                qOffsetY = qOffsetY.value,
                 plusScale = plusScale.value,
-                modifier = Modifier.offset(y = (-1).dp)
+                plusRotation = plusRotation.value,
+                modifier = Modifier
+                    .offset(y = (-1).dp)
+                    .graphicsLayer {
+                        scaleX = qScale.value
+                        scaleY = qScale.value
+                    }
             )
         }
     }
