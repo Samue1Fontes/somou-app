@@ -64,9 +64,9 @@ O **Somou?** foi criado como um produto focado em resolver exatamente isso, em q
 
 ## Identidade visual
 
-Símbolo proprietário **`?+`** em **preto absoluto `#050506`**, interrogação **laranja `#FF6200`** e **`+` branco `#FFFFFF`** — com ícone adaptativo, fallbacks legados (`mdpi`–`xxxhdpi`) e camada `monochrome` para Android 13+.
+Símbolo proprietário **`?+`** em **fundo branco puro `#FFFFFF`**, interrogação **laranja `#FF6200`** e **`+` preto `#111114`** — com ícone adaptativo, fallbacks legados (`mdpi`–`xxxhdpi`) e camada `monochrome` para Android 13+.
 
-Na abertura do app, uma splash coreografada (`~2,1s`) apresenta o ícone centralizado com o `+` girando `90°`, deslizando em seguida para a direita para revelar o wordmark **`Somou`** em branco bold.
+Na abertura do app, uma splash fluida a **60/120fps** (`~2,15s`, zero recomposições por frame) traz o ícone centralizado com halo laranja discreto e o `+` girando `90°` com encaixe de mola; em seguida o `?+` desliza para a direita revelando **`Somou`** em preto bold por máscara horizontal, sublinha em laranja e abre o app com uma transição **circular iris wipe** centrada no próprio `?+`.
 
 ### 5 temas curados (Claro e Escuro)
 
@@ -150,7 +150,7 @@ somou-app/
 │       │   │       ├── util/                # SomouHaptics
 │       │   │       └── viewmodel/           # CartViewModel, HistoryViewModel, ThemeViewModel
 │       │   └── res/
-│       │       ├── drawable/                # Fundo do ícone adaptativo (#050506)
+│       │       ├── drawable/                # Fundo do ícone adaptativo (#FFFFFF)
 │       │       ├── drawable-nodpi/          # Camadas ?+ (foreground, mono e marcas do splash)
 │       │       ├── mipmap-anydpi-v26/       # Ícones adaptativos + monocromático (Android 13+)
 │       │       ├── mipmap-*/                # Fallbacks PNG (mdpi a xxxhdpi)

@@ -34,7 +34,6 @@ import com.somou.app.ui.viewmodel.CartViewModel
 import com.somou.app.ui.viewmodel.HistoryViewModel
 import com.somou.app.ui.viewmodel.ThemeViewModel
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.delay
 
 private enum class SomouRoute {
     CART,
@@ -74,11 +73,12 @@ class MainActivity : ComponentActivity() {
             var currentRoute by remember { mutableStateOf(SomouRoute.CART) }
             var showThemePicker by remember { mutableStateOf(false) }
             var showSplash by remember { mutableStateOf(true) }
+            var splashRevealing by remember { mutableStateOf(false) }
 
-            LaunchedEffect(isDarkTheme) {
-                delay(180L)
-                insetsController.isAppearanceLightStatusBars = !isDarkTheme
-                insetsController.isAppearanceLightNavigationBars = !isDarkTheme
+            LaunchedEffect(isDarkTheme, showSplash, splashRevealing) {
+                val lightBars = if (showSplash && !splashRevealing) true else !isDarkTheme
+                insetsController.isAppearanceLightStatusBars = lightBars
+                insetsController.isAppearanceLightNavigationBars = lightBars
             }
 
             BackHandler(enabled = currentRoute != SomouRoute.CART) {
@@ -187,7 +187,10 @@ class MainActivity : ComponentActivity() {
                     }
 
                     if (showSplash) {
-                        SomouSplashOverlay(onFinished = { showSplash = false })
+                        SomouSplashOverlay(
+                            onRevealStart = { splashRevealing = true },
+                            onFinished = { showSplash = false }
+                        )
                     }
                 }
             }
