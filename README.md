@@ -66,7 +66,7 @@ O **Somou?** foi criado como um produto focado em resolver exatamente isso, em q
 
 Símbolo proprietário **`?+`** em **fundo branco puro `#FFFFFF`**, interrogação **laranja `#FF6200`** e **`+` preto `#111114`** — com ícone adaptativo, fallbacks legados (`mdpi`–`xxxhdpi`) e camada `monochrome` para Android 13+.
 
-Na abertura do app, uma splash minimalista e fluida (`~2,05s`, 100% na GPU e zero recomposições por frame) traz o ícone **`?+`** centralizado sobre fundo branco; o **`+`** preto gira e se fecha suavemente até virar um ponto preto formando o **`?`**, que desliza para a direita enquanto **`Somou`** surge em preto bold antes de um fade suave para o app.
+Na abertura do app, uma splash branca (`#FFFFFF` desde o primeiro frame no Android 12+, mesmo com o celular em modo escuro) traz uma coreografia fluida e viva (`~2,2s`, 100% na GPU): o **`?+`** entra com mola, inclinação curiosa e onda laranja; o **`+`** preto gira e se fecha em um ponto preto com *pop* e pulo simpático do **`?`**; depois o **`?`** desliza para a direita enquanto as letras de **`Somou`** sobem em cascata com kerning nativo antes de um *lift & fade* suave para o app.
 
 ### 5 temas curados (Claro e Escuro)
 
@@ -150,11 +150,11 @@ somou-app/
 │       │   │       ├── util/                # SomouHaptics
 │       │   │       └── viewmodel/           # CartViewModel, HistoryViewModel, ThemeViewModel
 │       │   └── res/
-│       │       ├── drawable/                # Fundo do ícone adaptativo (#FFFFFF)
+│       │       ├── drawable/                # Fundo branco (#FFFFFF) e ícone transparente do splash Android 12+
 │       │       ├── drawable-nodpi/          # Camadas ?+ (foreground, mono e marcas do splash)
 │       │       ├── mipmap-anydpi-v26/       # Ícones adaptativos + monocromático (Android 13+)
 │       │       ├── mipmap-*/                # Fallbacks PNG (mdpi a xxxhdpi)
-│       │       └── values/                  # strings.xml e themes.xml
+│       │       └── values*/                 # strings.xml e temas brancos (values, night, v31, night-v31)
 │       └── test/java/com/somou/app/domain/
 │           ├── model/ThemeModelsTest.kt
 │           └── util/ (CartGrouperTest, CurrencyFormatterTest, NameNormalizerTest)
