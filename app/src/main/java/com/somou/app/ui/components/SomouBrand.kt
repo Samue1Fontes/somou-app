@@ -65,20 +65,20 @@ fun SomouQuestionPlusMark(
         fun px(v: Float) = v * w / 1000f
         fun py(v: Float) = v * h / 1000f
 
-        val strokeWidth = px(146f)
+        val strokeWidth = px(92f)
         val hookPath = Path().apply {
-            moveTo(px(292f), py(316f) + qOffsetY)
+            moveTo(px(312f), py(290f) + qOffsetY)
             cubicTo(
-                px(292f), py(122f) + qOffsetY,
-                px(708f), py(122f) + qOffsetY,
-                px(708f), py(316f) + qOffsetY
+                px(312f), py(108f) + qOffsetY,
+                px(698f), py(108f) + qOffsetY,
+                px(698f), py(298f) + qOffsetY
             )
             cubicTo(
-                px(708f), py(452f) + qOffsetY,
-                px(500f), py(458f) + qOffsetY,
-                px(500f), py(562f) + qOffsetY
+                px(698f), py(448f) + qOffsetY,
+                px(500f), py(455f) + qOffsetY,
+                px(500f), py(585f) + qOffsetY
             )
-            lineTo(px(500f), py(590f) + qOffsetY)
+            lineTo(px(500f), py(620f) + qOffsetY)
         }
         drawPath(
             path = hookPath,
@@ -87,10 +87,10 @@ fun SomouQuestionPlusMark(
         )
 
         val cx = px(500f)
-        val cy = py(822f)
-        val arm = px(242f) * plusScale
-        val thick = px(98f) * plusScale
-        val radius = px(26f) * plusScale
+        val cy = py(828f)
+        val arm = px(192f) * plusScale
+        val thick = px(62f) * plusScale
+        val radius = px(28f) * plusScale
 
         rotate(degrees = plusRotation, pivot = Offset(cx, cy)) {
             drawRoundRect(
