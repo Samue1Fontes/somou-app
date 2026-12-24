@@ -127,7 +127,6 @@ class MainActivity : ComponentActivity() {
                                 onDecrementGroupUnit = cartViewModel::onDecrementGroupUnit,
                                 onIncrementItem = cartViewModel::onIncrementItemQuantity,
                                 onDecrementItem = cartViewModel::onDecrementItemQuantity,
-                                onToggleGroupFixedPrice = cartViewModel::onToggleGroupFixedPrice,
                                 onReorderGroups = cartViewModel::onReorderGroups,
                                 onSubmitItem = cartViewModel::onSubmitItem,
                                 onUpdateItem = cartViewModel::onUpdateItem,

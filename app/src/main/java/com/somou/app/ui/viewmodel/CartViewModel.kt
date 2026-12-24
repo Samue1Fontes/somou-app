@@ -71,6 +71,7 @@ class CartViewModel @Inject constructor(
 
     private val inputState = MutableStateFlow(CartInputState())
     private val undoStack = MutableStateFlow<List<UndoAction>>(emptyList())
+    private var lastZeroNudgeAtMs: Long = 0L
 
     private val _events = MutableSharedFlow<CartEvent>(extraBufferCapacity = 8)
     val events: SharedFlow<CartEvent> = _events.asSharedFlow()
@@ -219,13 +220,18 @@ class CartViewModel @Inject constructor(
 
     /**
      * Adds the current price × quantity to the cart.
-     * Keeps the entered name filled and visible for rapid consecutive entries.
+     * Automatically clears the selected group name so the next unrelated product
+     * never lands inside the previous group by mistake.
      */
     fun onSubmitItem() {
         val current = inputState.value
         if (current.priceCents <= 0L) {
-            viewModelScope.launch {
-                _events.emit(CartEvent.ShowInfoSnackbar("Digite um valor primeiro"))
+            val now = System.currentTimeMillis()
+            if (now - lastZeroNudgeAtMs >= 1_800L) {
+                lastZeroNudgeAtMs = now
+                viewModelScope.launch {
+                    _events.emit(CartEvent.ShowInfoSnackbar("Digite um valor primeiro"))
+                }
             }
             return
         }
@@ -234,10 +240,12 @@ class CartViewModel @Inject constructor(
         val price = current.priceCents
         val qty = current.quantity
 
+        // Reset price, quantity AND name (deselect group automatically after adding!)
         inputState.update { state ->
             state.copy(
                 priceCents = 0L,
                 quantity = 1,
+                nameInput = "",
                 isNameEditorVisible = false
             )
         }

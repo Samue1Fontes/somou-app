@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,13 +20,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AddShoppingCart
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -60,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -82,7 +82,9 @@ import com.somou.app.ui.theme.SomouThemeTokens
 import com.somou.app.ui.util.SomouHaptics
 import com.somou.app.ui.viewmodel.CartEvent
 import com.somou.app.ui.viewmodel.CartUiState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 
 @Composable
 fun CartScreen(
@@ -109,7 +111,6 @@ fun CartScreen(
     onDecrementGroupUnit: (CartGroup) -> Unit,
     onIncrementItem: (CartItem) -> Unit,
     onDecrementItem: (CartItem) -> Unit,
-    onToggleGroupFixedPrice: (CartGroup, Boolean) -> Unit,
     onReorderGroups: (List<CartGroup>) -> Unit,
     onSubmitItem: () -> Unit,
     onUpdateItem: (CartItem, Long, Int, String?) -> Unit,
@@ -121,6 +122,7 @@ fun CartScreen(
 ) {
     val colors = SomouThemeTokens.colors
     val view = LocalView.current
+    val density = LocalDensity.current
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
 
@@ -130,10 +132,10 @@ fun CartScreen(
     var showNewTripDialog by remember { mutableStateOf(false) }
     var showClearCartDialog by remember { mutableStateOf(false) }
 
-    // Local mutable mirror used during long-press drag & drop for silky 60fps reordering
     val displayGroups = remember { mutableStateListOf<CartGroup>() }
     var draggedGroupId by remember { mutableStateOf<String?>(null) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    val spacingPx = with(density) { 8.dp.toPx() }
 
     LaunchedEffect(uiState.groups, draggedGroupId) {
         if (draggedGroupId == null) {
@@ -146,26 +148,38 @@ fun CartScreen(
         NameNormalizer.toGroupKey(uiState.nameInput)
     }
 
+    // Crisp, non-blocking snackbar: replaces previous immediately & auto-dismisses swiftly
     LaunchedEffect(events) {
+        var dismissJob: kotlinx.coroutines.Job? = null
         events.collect { event ->
+            dismissJob?.cancel()
+            snackbarHostState.currentSnackbarData?.dismiss()
             when (event) {
                 is CartEvent.ShowUndoSnackbar -> {
-                    snackbarHostState.currentSnackbarData?.dismiss()
+                    dismissJob = launch {
+                        delay(2_400L)
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                    }
                     val result = snackbarHostState.showSnackbar(
                         message = event.message,
                         actionLabel = "Desfazer",
-                        duration = SnackbarDuration.Short
+                        duration = SnackbarDuration.Indefinite
                     )
+                    dismissJob?.cancel()
                     if (result == SnackbarResult.ActionPerformed) {
                         onUndo()
                     }
                 }
                 is CartEvent.ShowInfoSnackbar -> {
-                    snackbarHostState.currentSnackbarData?.dismiss()
+                    dismissJob = launch {
+                        delay(1_600L)
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                    }
                     snackbarHostState.showSnackbar(
                         message = event.message,
-                        duration = SnackbarDuration.Short
+                        duration = SnackbarDuration.Indefinite
                     )
+                    dismissJob?.cancel()
                 }
                 CartEvent.ItemAddedFeedback -> Unit
             }
@@ -174,10 +188,15 @@ fun CartScreen(
 
     Scaffold(
         containerColor = colors.background,
+        // Disable default Scaffold window insets so status/navigation padding is applied EXACTLY once.
+        // This anchors the keypad flush to the bottom edge like a native phone calculator!
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.padding(bottom = 8.dp)
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
             ) { data ->
                 Snackbar(
                     snackbarData = data,
@@ -188,19 +207,17 @@ fun CartScreen(
                 )
             }
         }
-    ) { innerPadding ->
+    ) { _ ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
                 .statusBarsPadding()
-                .navigationBarsPadding()
         ) {
-            // Calm, uncluttered top bar: Brand | History | Light/Dark toggle | Overflow (Temas, Nova feira, Limpar)
+            // Clean single top bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 2.dp),
+                    .padding(start = 18.dp, end = 6.dp, top = 4.dp, bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -222,7 +239,7 @@ fun CartScreen(
                     ) {
                         Icon(
                             imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                            contentDescription = if (isDarkTheme) "Mudar para modo claro" else "Mudar para modo escuro",
+                            contentDescription = if (isDarkTheme) "Modo claro" else "Modo escuro",
                             tint = colors.textPrimary
                         )
                     }
@@ -297,19 +314,19 @@ fun CartScreen(
                 }
             }
 
-            // Total ALWAYS clearly visible at the top!
+            // Compact, symmetric Total card at the top (NO Desfazer clutter here!)
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = colors.surface,
                 border = BorderStroke(1.dp, colors.outline),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
+                    .padding(horizontal = 14.dp, vertical = 4.dp)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -328,7 +345,7 @@ fun CartScreen(
                         ) { total ->
                             Text(
                                 text = CurrencyFormatter.formatCents(total),
-                                style = HeroTotalTextStyle,
+                                style = HeroTotalTextStyle.copy(fontSize = 32.sp, lineHeight = 36.sp),
                                 color = colors.textPrimary,
                                 maxLines = 1
                             )
@@ -340,54 +357,20 @@ fun CartScreen(
                         )
                     }
 
-                    Column(horizontalAlignment = Alignment.End) {
-                        if (uiState.totalUnits > 0) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = colors.accentSoft
-                            ) {
-                                Text(
-                                    text = if (uiState.totalUnits == 1) "1 un." else "${uiState.totalUnits} un.",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    color = colors.onAccentSoft,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                        if (uiState.canUndo) {
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = colors.background,
-                                border = BorderStroke(1.dp, colors.outline),
-                                onClick = {
-                                    SomouHaptics.keyPress(view, hapticsEnabled)
-                                    onUndo()
-                                }
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.Undo,
-                                        contentDescription = "Desfazer última ação",
-                                        tint = colors.accent,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "Desfazer",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.SemiBold
-                                        ),
-                                        color = colors.accent
-                                    )
-                                }
-                            }
+                    if (uiState.totalUnits > 0) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = colors.accentSoft
+                        ) {
+                            Text(
+                                text = if (uiState.totalUnits == 1) "1 un." else "${uiState.totalUnits} un.",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = colors.onAccentSoft,
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                            )
                         }
                     }
                 }
@@ -407,7 +390,7 @@ fun CartScreen(
                             imageVector = Icons.Rounded.ShoppingBasket,
                             contentDescription = null,
                             tint = colors.accent.copy(alpha = 0.65f),
-                            modifier = Modifier.size(44.dp)
+                            modifier = Modifier.size(42.dp)
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
@@ -478,7 +461,6 @@ fun CartScreen(
 
                                             val draggedCenterY = currentInfo.offset + dragOffsetY + (currentInfo.size / 2f)
 
-                                            // Check swap with previous item
                                             if (currentIdx > 0 && dragOffsetY < 0f) {
                                                 val prevKey = displayGroups[currentIdx - 1].id
                                                 val prevInfo = listState.layoutInfo.visibleItemsInfo
@@ -486,12 +468,11 @@ fun CartScreen(
                                                 if (prevInfo != null && draggedCenterY < prevInfo.offset + prevInfo.size / 2f) {
                                                     val item = displayGroups.removeAt(currentIdx)
                                                     displayGroups.add(currentIdx - 1, item)
-                                                    dragOffsetY += prevInfo.size + 16f
+                                                    dragOffsetY += prevInfo.size + spacingPx
                                                     SomouHaptics.keyPress(view, hapticsEnabled)
                                                 }
                                             }
 
-                                            // Check swap with next item
                                             if (currentIdx < displayGroups.lastIndex && dragOffsetY > 0f) {
                                                 val nextKey = displayGroups[currentIdx + 1].id
                                                 val nextInfo = listState.layoutInfo.visibleItemsInfo
@@ -499,7 +480,7 @@ fun CartScreen(
                                                 if (nextInfo != null && draggedCenterY > nextInfo.offset + nextInfo.size / 2f) {
                                                     val item = displayGroups.removeAt(currentIdx)
                                                     displayGroups.add(currentIdx + 1, item)
-                                                    dragOffsetY -= nextInfo.size + 16f
+                                                    dragOffsetY -= nextInfo.size + spacingPx
                                                     SomouHaptics.keyPress(view, hapticsEnabled)
                                                 }
                                             }
@@ -519,7 +500,6 @@ fun CartScreen(
                                 onDecrementGroupUnit = { onDecrementGroupUnit(group) },
                                 onIncrementItem = onIncrementItem,
                                 onDecrementItem = onDecrementItem,
-                                onToggleFixedPrice = { isFixed -> onToggleGroupFixedPrice(group, isFixed) },
                                 onEditItem = { editingItem = it },
                                 onRenameGroup = { renamingGroup = group },
                                 onRemoveGroup = { onRemoveGroup(group) }
@@ -529,7 +509,7 @@ fun CartScreen(
                 }
             }
 
-            // Bottom Thumb-Zone Dock: Name bar + Tactile Keypad
+            // Keypad dock flush against the bottom navigation bar (like a native calculator!)
             Surface(
                 color = colors.surface,
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
@@ -539,7 +519,8 @@ fun CartScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .navigationBarsPadding()
+                        .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 10.dp)
                 ) {
                     NameBar(
                         nameInput = uiState.nameInput,

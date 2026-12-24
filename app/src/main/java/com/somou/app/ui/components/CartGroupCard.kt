@@ -26,6 +26,8 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -48,12 +50,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.somou.app.domain.model.CartGroup
 import com.somou.app.domain.model.CartItem
-import com.somou.app.domain.util.CartGrouper
 import com.somou.app.domain.util.CurrencyFormatter
 import com.somou.app.ui.theme.SomouThemeTokens
 import com.somou.app.ui.theme.TabularAmountStyle
 import com.somou.app.ui.util.SomouHaptics
 
+/**
+ * Clean, zero-redundancy group card:
+ * - Collapsed with a single price: shows inline iFood stepper `[ 🗑️ / − | qty | + ]`.
+ * - Collapsed with multiple prices: shows count + subtotal (tap to expand).
+ * - Expanded: NO duplicate header stepper and NO manual mode toggle — each individual price
+ *   has its own stepper & edit button, with `+ Outro valor`, `Renomear` and `Remover` below.
+ */
 @Composable
 fun CartGroupCard(
     group: CartGroup,
@@ -68,7 +76,6 @@ fun CartGroupCard(
     onDecrementGroupUnit: () -> Unit = {},
     onIncrementItem: (CartItem) -> Unit = {},
     onDecrementItem: (CartItem) -> Unit = {},
-    onToggleFixedPrice: (Boolean) -> Unit = {},
     onEditItem: (CartItem) -> Unit = {},
     onRenameGroup: () -> Unit = {},
     onRemoveGroup: () -> Unit = {},
@@ -88,9 +95,11 @@ fun CartGroupCard(
 
     val border = when {
         isDragging -> BorderStroke(1.8.dp, colors.accent)
-        isActiveTarget -> BorderStroke(1.5.dp, colors.accent.copy(alpha = 0.75f))
+        isActiveTarget -> BorderStroke(1.5.dp, colors.accent.copy(alpha = 0.85f))
         else -> BorderStroke(1.dp, colors.outline)
     }
+
+    val singlePriceGroup = group.hasUniformPrice && group.items.size == 1
 
     Surface(
         modifier = modifier
@@ -100,28 +109,29 @@ fun CartGroupCard(
                 scaleY = scale
             },
         shape = RoundedCornerShape(16.dp),
-        color = when {
-            isDragging -> colors.surfaceElevated
-            isActiveTarget -> colors.accentSoft.copy(alpha = 0.25f)
-            else -> colors.surfaceElevated
-        },
+        color = colors.surfaceElevated,
         border = border,
         shadowElevation = elevation
     ) {
         Column {
-            // Main compact card row
+            // Summary header row
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onToggleExpand)
-                    .padding(start = if (readOnly) 14.dp else 8.dp, end = 12.dp, top = 11.dp, bottom = 11.dp),
+                    .padding(
+                        start = if (readOnly) 14.dp else 8.dp,
+                        end = 12.dp,
+                        top = 12.dp,
+                        bottom = 12.dp
+                    ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (!readOnly) {
                     Icon(
                         imageVector = Icons.Rounded.DragIndicator,
                         contentDescription = "Segure e arraste para reordenar",
-                        tint = if (isDragging) colors.accent else colors.textSecondary.copy(alpha = 0.45f),
+                        tint = if (isDragging) colors.accent else colors.textSecondary.copy(alpha = 0.42f),
                         modifier = Modifier
                             .size(20.dp)
                             .padding(end = 2.dp)
@@ -129,35 +139,15 @@ fun CartGroupCard(
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = group.displayName,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontStyle = if (group.isNamed) FontStyle.Normal else FontStyle.Italic
-                            ),
-                            color = if (group.isNamed) colors.textPrimary else colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        if (isActiveTarget && !readOnly) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = colors.accent
-                            ) {
-                                Text(
-                                    text = "ATIVO",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = colors.onAccent,
-                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = group.displayName,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontStyle = if (group.isNamed) FontStyle.Normal else FontStyle.Italic
+                        ),
+                        color = if (group.isNamed) colors.textPrimary else colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
                     Spacer(modifier = Modifier.height(1.dp))
 
@@ -172,14 +162,13 @@ fun CartGroupCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (group.isFixedPrice) {
-                                if (group.totalUnits > 1) {
+                            text = when {
+                                singlePriceGroup && group.totalUnits > 1 ->
                                     "${CurrencyFormatter.formatCents(group.primaryUnitPriceCents)} cada"
-                                } else {
-                                    "Mesmo preço"
-                                }
-                            } else {
-                                "${group.totalUnits} itens • varia"
+                                singlePriceGroup ->
+                                    "${group.totalUnits} un."
+                                else ->
+                                    "${group.items.size} valores • ${group.totalUnits} un."
                             },
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFeatureSettings = "tnum"
@@ -193,9 +182,20 @@ fun CartGroupCard(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                // Inline action: iFood stepper for fixed-price groups OR "+ Novo preço" for variable groups
-                if (!readOnly) {
-                    if (group.isFixedPrice) {
+                // Right slot — ZERO duplication with expanded body!
+                when {
+                    readOnly -> {
+                        Text(
+                            text = "${group.totalUnits}×",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = colors.textSecondary
+                        )
+                    }
+                    // Collapsed single-price item: inline iFood stepper right on the card!
+                    !expanded && singlePriceGroup -> {
                         IFoodStepper(
                             quantity = group.totalUnits,
                             onDecrement = {
@@ -207,52 +207,20 @@ fun CartGroupCard(
                                 onIncrementGroupUnit()
                             }
                         )
-                    } else {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = colors.accentSoft,
-                            border = BorderStroke(1.dp, colors.accent.copy(alpha = 0.45f)),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable {
-                                    SomouHaptics.keyPress(view, hapticsEnabled)
-                                    onAddMore()
-                                }
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Add,
-                                    contentDescription = "Adicionar novo preço",
-                                    tint = colors.onAccentSoft,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text(
-                                    text = "Novo valor",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    color = colors.onAccentSoft
-                                )
-                            }
-                        }
                     }
-                } else {
-                    Text(
-                        text = "${group.totalUnits}×",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = colors.textSecondary
-                    )
+                    // Expanded or multi-price group: simple clean chevron!
+                    else -> {
+                        Icon(
+                            imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = if (expanded) "Recolher" else "Ver itens",
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
             }
 
-            // Expanded entries & Fixed/Variable mode toggle
+            // Expanded entries & clean single-row actions
             AnimatedVisibility(
                 visible = expanded,
                 enter = expandVertically() + fadeIn(),
@@ -261,53 +229,10 @@ fun CartGroupCard(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(colors.background.copy(alpha = 0.65f))
+                        .background(colors.background.copy(alpha = 0.6f))
                 ) {
-                    HorizontalDivider(color = colors.outline, thickness = 0.8.dp)
+                    HorizontalDivider(color = colors.outline, thickness = 0.7.dp)
 
-                    if (!readOnly && group.isNamed) {
-                        // Price mode toggle (Fixed vs Variable)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "Preços:",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colors.textSecondary
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(colors.surface)
-                                    .padding(2.dp),
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                ModePill(
-                                    label = "Mesmo preço",
-                                    selected = group.isFixedPrice,
-                                    onClick = {
-                                        SomouHaptics.keyPress(view, hapticsEnabled)
-                                        onToggleFixedPrice(true)
-                                    }
-                                )
-                                ModePill(
-                                    label = "Diferentes",
-                                    selected = !group.isFixedPrice,
-                                    onClick = {
-                                        SomouHaptics.keyPress(view, hapticsEnabled)
-                                        onToggleFixedPrice(false)
-                                    }
-                                )
-                            }
-                        }
-                        HorizontalDivider(color = colors.outline.copy(alpha = 0.6f), thickness = 0.6.dp)
-                    }
-
-                    // Individual entries list
                     group.items.forEachIndexed { index, item ->
                         Row(
                             modifier = Modifier
@@ -385,7 +310,7 @@ fun CartGroupCard(
                     }
 
                     if (!readOnly) {
-                        HorizontalDivider(color = colors.outline, thickness = 0.8.dp)
+                        HorizontalDivider(color = colors.outline, thickness = 0.7.dp)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -403,7 +328,7 @@ fun CartGroupCard(
                                     )
                                     Spacer(modifier = Modifier.width(3.dp))
                                     Text(
-                                        text = "Outro preço",
+                                        text = "Outro valor",
                                         color = colors.accent,
                                         style = MaterialTheme.typography.labelMedium.copy(
                                             fontWeight = FontWeight.SemiBold
@@ -441,12 +366,13 @@ fun CartGroupCard(
                                         style = MaterialTheme.typography.labelMedium
                                     )
                                 }
-                                Text(
-                                    text = CartGrouper.formatComposition(group),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.textSecondary,
-                                    modifier = Modifier.padding(end = 10.dp)
-                                )
+                                TextButton(onClick = onRemoveGroup) {
+                                    Text(
+                                        text = "Remover",
+                                        color = colors.danger,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
                             }
                         }
                     }
@@ -521,30 +447,5 @@ fun IFoodStepper(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun ModePill(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val colors = SomouThemeTokens.colors
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = if (selected) colors.accent else colors.surface,
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-            ),
-            color = if (selected) colors.onAccent else colors.textSecondary,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-        )
     }
 }
