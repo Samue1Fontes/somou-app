@@ -28,17 +28,12 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddShoppingCart
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.ShoppingBasket
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -129,10 +124,8 @@ fun CartScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
 
-    var showOverflowMenu by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<CartItem?>(null) }
     var renamingGroup by remember { mutableStateOf<CartGroup?>(null) }
-    var showNewTripDialog by remember { mutableStateOf(false) }
     var showClearCartDialog by remember { mutableStateOf(false) }
 
     val displayGroups = remember { mutableStateListOf<CartGroup>() }
@@ -257,6 +250,13 @@ fun CartScreen(
                             tint = colors.textPrimary
                         )
                     }
+                    IconButton(onClick = onOpenThemePicker) {
+                        Icon(
+                            imageVector = Icons.Rounded.Palette,
+                            contentDescription = "Temas",
+                            tint = colors.textPrimary
+                        )
+                    }
                     IconButton(
                         onClick = {
                             SomouHaptics.keyPress(view, hapticsEnabled)
@@ -269,73 +269,22 @@ fun CartScreen(
                             tint = colors.textPrimary
                         )
                     }
-                    Box {
-                        IconButton(onClick = { showOverflowMenu = true }) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = "Mais opções",
-                                tint = colors.textPrimary
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showOverflowMenu,
-                            onDismissRequest = { showOverflowMenu = false },
-                            containerColor = colors.surfaceElevated
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Temas", color = colors.textPrimary) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Palette,
-                                        contentDescription = null,
-                                        tint = colors.accent
-                                    )
-                                },
-                                onClick = {
-                                    showOverflowMenu = false
-                                    onOpenThemePicker()
-                                }
-                            )
-                            HorizontalDivider(color = colors.outline, thickness = 0.6.dp)
-                            DropdownMenuItem(
-                                text = { Text("Nova lista", color = colors.textPrimary) },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.AddShoppingCart,
-                                        contentDescription = null,
-                                        tint = colors.accent
-                                    )
-                                },
-                                onClick = {
-                                    showOverflowMenu = false
-                                    if (uiState.isCartEmpty) {
-                                        onStartNewTrip()
-                                    } else {
-                                        showNewTripDialog = true
-                                    }
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = "Limpar lista",
-                                        color = if (uiState.isCartEmpty) colors.textSecondary else colors.danger
-                                    )
-                                },
-                                enabled = !uiState.isCartEmpty,
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.DeleteSweep,
-                                        contentDescription = null,
-                                        tint = if (uiState.isCartEmpty) colors.textSecondary else colors.danger
-                                    )
-                                },
-                                onClick = {
-                                    showOverflowMenu = false
-                                    showClearCartDialog = true
-                                }
-                            )
-                        }
+                    IconButton(
+                        onClick = {
+                            SomouHaptics.keyPress(view, hapticsEnabled)
+                            showClearCartDialog = true
+                        },
+                        enabled = !uiState.isCartEmpty
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteSweep,
+                            contentDescription = "Limpar lista",
+                            tint = if (uiState.isCartEmpty) {
+                                colors.textSecondary.copy(alpha = 0.38f)
+                            } else {
+                                colors.danger
+                            }
+                        )
                     }
                 }
             }
@@ -608,19 +557,6 @@ fun CartScreen(
             onConfirm = { newName ->
                 onRenameGroup(group, newName)
                 renamingGroup = null
-            }
-        )
-    }
-
-    if (showNewTripDialog) {
-        ConfirmActionDialog(
-            title = "Iniciar nova lista?",
-            message = "A lista atual (${CurrencyFormatter.formatCents(uiState.totalCents)}) será guardada no histórico e você começará uma nova zerada.",
-            confirmLabel = "Nova lista",
-            onDismiss = { showNewTripDialog = false },
-            onConfirm = {
-                showNewTripDialog = false
-                onStartNewTrip()
             }
         )
     }
