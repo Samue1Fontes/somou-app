@@ -1,8 +1,10 @@
 package com.somou.app.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -67,6 +69,7 @@ fun CartGroupCard(
     group: CartGroup,
     expanded: Boolean,
     isActiveTarget: Boolean,
+    isHighlighted: Boolean = false,
     isDragging: Boolean = false,
     hapticsEnabled: Boolean = true,
     readOnly: Boolean = false,
@@ -93,11 +96,25 @@ fun CartGroupCard(
         label = "card_drag_elevation"
     )
 
-    val border = when {
-        isDragging -> BorderStroke(1.8.dp, colors.accent)
-        isActiveTarget -> BorderStroke(1.5.dp, colors.accent.copy(alpha = 0.85f))
-        else -> BorderStroke(1.dp, colors.outline)
-    }
+    val containerColor by animateColorAsState(
+        targetValue = if (isHighlighted) colors.accentSoft.copy(alpha = 0.55f) else colors.surfaceElevated,
+        animationSpec = tween(durationMillis = if (isHighlighted) 160 else 520),
+        label = "card_highlight_bg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            isDragging -> colors.accent
+            isHighlighted -> colors.accent
+            isActiveTarget -> colors.accent.copy(alpha = 0.85f)
+            else -> colors.outline
+        },
+        animationSpec = tween(durationMillis = if (isHighlighted) 160 else 480),
+        label = "card_border_color"
+    )
+    val border = BorderStroke(
+        width = if (isDragging || isHighlighted || isActiveTarget) 1.6.dp else 1.dp,
+        color = borderColor
+    )
 
     val singlePriceGroup = group.hasUniformPrice && group.items.size == 1
 
@@ -109,7 +126,7 @@ fun CartGroupCard(
                 scaleY = scale
             },
         shape = RoundedCornerShape(16.dp),
-        color = colors.surfaceElevated,
+        color = containerColor,
         border = border,
         shadowElevation = elevation
     ) {

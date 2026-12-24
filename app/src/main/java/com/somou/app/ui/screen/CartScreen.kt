@@ -1,6 +1,9 @@
 package com.somou.app.ui.screen
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -135,7 +138,10 @@ fun CartScreen(
     val displayGroups = remember { mutableStateListOf<CartGroup>() }
     var draggedGroupId by remember { mutableStateOf<String?>(null) }
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    var highlightedGroupId by remember { mutableStateOf<String?>(null) }
+    var pendingScrollGroupId by remember { mutableStateOf<String?>(null) }
     val spacingPx = with(density) { 8.dp.toPx() }
+    val totalScale = remember { Animatable(1f) }
 
     LaunchedEffect(uiState.groups, draggedGroupId) {
         if (draggedGroupId == null) {
@@ -144,20 +150,49 @@ fun CartScreen(
         }
     }
 
+    // Soft tactile pulse on Total card whenever total changes
+    LaunchedEffect(uiState.totalCents) {
+        if (uiState.totalCents > 0L) {
+            totalScale.snapTo(1.035f)
+            totalScale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMedium
+                )
+            )
+        }
+    }
+
+    // Smoothly follow newly added item to its position (index 0 for new stack items!)
+    LaunchedEffect(uiState.groups, pendingScrollGroupId) {
+        val targetId = pendingScrollGroupId ?: return@LaunchedEffect
+        val idx = uiState.groups.indexOfFirst { it.id == targetId }
+        if (idx >= 0) {
+            pendingScrollGroupId = null
+            highlightedGroupId = targetId
+            listState.animateScrollToItem(idx)
+            delay(650L)
+            if (highlightedGroupId == targetId) {
+                highlightedGroupId = null
+            }
+        }
+    }
+
     val activeTargetKey = remember(uiState.nameInput) {
         NameNormalizer.toGroupKey(uiState.nameInput)
     }
 
-    // Crisp, non-blocking snackbar: replaces previous immediately & auto-dismisses swiftly
+    // Minimal toast policy: Snackbars appear ONLY for critical destructive/archive actions with Undo.
     LaunchedEffect(events) {
         var dismissJob: kotlinx.coroutines.Job? = null
         events.collect { event ->
-            dismissJob?.cancel()
-            snackbarHostState.currentSnackbarData?.dismiss()
             when (event) {
                 is CartEvent.ShowUndoSnackbar -> {
+                    dismissJob?.cancel()
+                    snackbarHostState.currentSnackbarData?.dismiss()
                     dismissJob = launch {
-                        delay(2_400L)
+                        delay(2_600L)
                         snackbarHostState.currentSnackbarData?.dismiss()
                     }
                     val result = snackbarHostState.showSnackbar(
@@ -170,18 +205,9 @@ fun CartScreen(
                         onUndo()
                     }
                 }
-                is CartEvent.ShowInfoSnackbar -> {
-                    dismissJob = launch {
-                        delay(1_600L)
-                        snackbarHostState.currentSnackbarData?.dismiss()
-                    }
-                    snackbarHostState.showSnackbar(
-                        message = event.message,
-                        duration = SnackbarDuration.Indefinite
-                    )
-                    dismissJob?.cancel()
+                is CartEvent.ItemAdded -> {
+                    pendingScrollGroupId = event.targetGroupId
                 }
-                CartEvent.ItemAddedFeedback -> Unit
             }
         }
     }
@@ -347,7 +373,11 @@ fun CartScreen(
                                 text = CurrencyFormatter.formatCents(total),
                                 style = HeroTotalTextStyle.copy(fontSize = 32.sp, lineHeight = 36.sp),
                                 color = colors.textPrimary,
-                                maxLines = 1
+                                maxLines = 1,
+                                modifier = Modifier.graphicsLayer {
+                                    scaleX = totalScale.value
+                                    scaleY = totalScale.value
+                                }
                             )
                         }
                         Text(
@@ -429,7 +459,12 @@ fun CartScreen(
                                 .graphicsLayer {
                                     translationY = if (isDragging) dragOffsetY else 0f
                                 }
-                                .animateItem()
+                                .animateItem(
+                                    placementSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
                                 .pointerInput(group.id) {
                                     detectDragGesturesAfterLongPress(
                                         onDragStart = {
@@ -492,6 +527,7 @@ fun CartScreen(
                                 group = group,
                                 expanded = uiState.expandedGroupId == group.id,
                                 isActiveTarget = activeTargetKey != null && group.groupKey == activeTargetKey,
+                                isHighlighted = highlightedGroupId == group.id,
                                 isDragging = isDragging,
                                 hapticsEnabled = hapticsEnabled,
                                 onToggleExpand = { onToggleGroupExpanded(group.id) },

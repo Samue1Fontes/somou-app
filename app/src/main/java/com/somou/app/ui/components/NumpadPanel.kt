@@ -1,9 +1,11 @@
 package com.somou.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -33,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -52,6 +55,7 @@ import com.somou.app.ui.theme.InputPriceTextStyle
 import com.somou.app.ui.theme.KeypadDigitTextStyle
 import com.somou.app.ui.theme.SomouThemeTokens
 import com.somou.app.ui.util.SomouHaptics
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -84,13 +88,34 @@ fun NumpadPanel(
     val gap = 7.dp
     val totalGridHeight = (keyHeight * 4) + (gap * 3)
 
-    // Gentle pulse when typing + throttled shake when tapping Adicionar at R$ 0,00
+    // Soft pulse on typing + smooth danger border flash & shake when tapping Adicionar at R$ 0,00 (ZERO toast!)
     val priceScale = remember { Animatable(1f) }
     val shakeOffset = remember { Animatable(0f) }
+    var showEmptyHighlight by remember { mutableStateOf(false) }
     var lastErrorVibrateAtMs by remember { mutableLongStateOf(0L) }
+
+    val displayBorderColor by animateColorAsState(
+        targetValue = when {
+            showEmptyHighlight -> colors.danger
+            canSubmit -> colors.accent
+            else -> colors.outline
+        },
+        animationSpec = tween(durationMillis = if (showEmptyHighlight) 120 else 360),
+        label = "price_border_color"
+    )
+    val currencyTint by animateColorAsState(
+        targetValue = when {
+            showEmptyHighlight -> colors.danger
+            canSubmit -> colors.accent
+            else -> colors.textSecondary
+        },
+        animationSpec = tween(durationMillis = if (showEmptyHighlight) 120 else 360),
+        label = "currency_tint"
+    )
 
     LaunchedEffect(priceCents) {
         if (priceCents > 0L) {
+            showEmptyHighlight = false
             priceScale.snapTo(1.055f)
             priceScale.animateTo(
                 targetValue = 1f,
@@ -99,6 +124,13 @@ fun NumpadPanel(
                     stiffness = Spring.StiffnessHigh
                 )
             )
+        }
+    }
+
+    LaunchedEffect(showEmptyHighlight) {
+        if (showEmptyHighlight) {
+            delay(460L)
+            showEmptyHighlight = false
         }
     }
 
@@ -111,10 +143,12 @@ fun NumpadPanel(
             shape = RoundedCornerShape(16.dp),
             color = colors.surfaceElevated,
             border = BorderStroke(
-                width = if (canSubmit) 1.5.dp else 1.dp,
-                color = if (canSubmit) colors.accent else colors.outline
+                width = if (canSubmit || showEmptyHighlight) 1.6.dp else 1.dp,
+                color = displayBorderColor
             ),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer { translationX = shakeOffset.value }
         ) {
             Row(
                 modifier = Modifier
@@ -129,20 +163,23 @@ fun NumpadPanel(
                         .graphicsLayer {
                             scaleX = priceScale.value
                             scaleY = priceScale.value
-                            translationX = shakeOffset.value
                         }
                 ) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
                             text = "R\$",
                             style = MaterialTheme.typography.titleMedium,
-                            color = if (canSubmit) colors.accent else colors.textSecondary,
+                            color = currencyTint,
                             modifier = Modifier.padding(bottom = 4.dp, end = 4.dp)
                         )
                         Text(
                             text = CurrencyFormatter.formatCentsPlain(priceCents),
                             style = InputPriceTextStyle,
-                            color = if (canSubmit) colors.textPrimary else colors.textSecondary,
+                            color = when {
+                                showEmptyHighlight -> colors.danger
+                                canSubmit -> colors.textPrimary
+                                else -> colors.textSecondary
+                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -326,24 +363,25 @@ fun NumpadPanel(
                     )
                 }
 
-                // Always vibrant & active — throttled gentle nudge when tapped at R$ 0,00
+                // Always vibrant & active — pure soft shake + border flash when tapped at R$ 0,00 (ZERO toast!)
                 KeySurface(
                     background = colors.accent,
                     onClick = {
                         if (canSubmit) {
                             SomouHaptics.confirm(view, hapticsEnabled)
                         } else {
+                            showEmptyHighlight = true
                             val now = System.currentTimeMillis()
-                            if (now - lastErrorVibrateAtMs >= 1_800L) {
+                            if (now - lastErrorVibrateAtMs >= 500L) {
                                 lastErrorVibrateAtMs = now
                                 SomouHaptics.errorNudge(view, hapticsEnabled)
-                                scope.launch {
-                                    shakeOffset.snapTo(0f)
-                                    shakeOffset.animateTo(-12f, spring(stiffness = 1800f))
-                                    shakeOffset.animateTo(12f, spring(stiffness = 1800f))
-                                    shakeOffset.animateTo(-6f, spring(stiffness = 1600f))
-                                    shakeOffset.animateTo(0f, spring(stiffness = 1400f))
-                                }
+                            }
+                            scope.launch {
+                                shakeOffset.snapTo(0f)
+                                shakeOffset.animateTo(-10f, spring(stiffness = 2200f))
+                                shakeOffset.animateTo(10f, spring(stiffness = 2200f))
+                                shakeOffset.animateTo(-6f, spring(stiffness = 1800f))
+                                shakeOffset.animateTo(0f, spring(stiffness = 1500f))
                             }
                         }
                         onSubmit()

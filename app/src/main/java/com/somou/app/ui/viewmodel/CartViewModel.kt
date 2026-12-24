@@ -60,8 +60,7 @@ data class CartUiState(
 
 sealed interface CartEvent {
     data class ShowUndoSnackbar(val message: String) : CartEvent
-    data class ShowInfoSnackbar(val message: String) : CartEvent
-    data object ItemAddedFeedback : CartEvent
+    data class ItemAdded(val targetGroupId: String) : CartEvent
 }
 
 @HiltViewModel
@@ -71,7 +70,6 @@ class CartViewModel @Inject constructor(
 
     private val inputState = MutableStateFlow(CartInputState())
     private val undoStack = MutableStateFlow<List<UndoAction>>(emptyList())
-    private var lastZeroNudgeAtMs: Long = 0L
 
     private val _events = MutableSharedFlow<CartEvent>(extraBufferCapacity = 8)
     val events: SharedFlow<CartEvent> = _events.asSharedFlow()
@@ -225,16 +223,8 @@ class CartViewModel @Inject constructor(
      */
     fun onSubmitItem() {
         val current = inputState.value
-        if (current.priceCents <= 0L) {
-            val now = System.currentTimeMillis()
-            if (now - lastZeroNudgeAtMs >= 1_800L) {
-                lastZeroNudgeAtMs = now
-                viewModelScope.launch {
-                    _events.emit(CartEvent.ShowInfoSnackbar("Digite um valor primeiro"))
-                }
-            }
-            return
-        }
+        // Zero-toast policy: empty submit is handled purely with soft shake + border flash in UI.
+        if (current.priceCents <= 0L) return
 
         val cleanedName = NameNormalizer.cleanDisplayName(current.nameInput)
         val price = current.priceCents
@@ -256,15 +246,10 @@ class CartViewModel @Inject constructor(
                 quantity = qty,
                 rawName = cleanedName
             )
+            val targetGroupId = saved.groupKey?.let { "group_$it" } ?: CartGrouper.unnamedPrefKey(saved.id)
             val label = saved.rawName ?: CartGrouper.UNNAMED_LABEL
-            val msg = if (saved.quantity > 1) {
-                "Adicionado: ${saved.quantity}× $label"
-            } else {
-                "Adicionado: $label (${CurrencyFormatter.formatCents(saved.unitPriceCents)})"
-            }
-            pushUndo(UndoAction.ItemAdded(itemId = saved.id, message = msg))
-            _events.emit(CartEvent.ItemAddedFeedback)
-            _events.emit(CartEvent.ShowUndoSnackbar(msg))
+            pushUndo(UndoAction.ItemAdded(itemId = saved.id, message = label))
+            _events.emit(CartEvent.ItemAdded(targetGroupId = targetGroupId))
         }
     }
 
@@ -316,23 +301,6 @@ class CartViewModel @Inject constructor(
     }
 
     /**
-     * Toggles whether a group uses Fixed price (quick iFood +1/-1 stepper)
-     * or Variable price (tapping adds a new price entry, e.g., Frango).
-     */
-    fun onToggleGroupFixedPrice(group: CartGroup, isFixedPrice: Boolean) {
-        val prefKey = CartGrouper.prefKeyFor(group)
-        viewModelScope.launch {
-            shoppingRepository.setGroupFixedPrice(prefKey, isFixedPrice)
-            val label = if (isFixedPrice) {
-                "\"${group.displayName}\": mesmo preço"
-            } else {
-                "\"${group.displayName}\": preços diferentes"
-            }
-            _events.emit(CartEvent.ShowInfoSnackbar(label))
-        }
-    }
-
-    /**
      * Persists a user-defined group order after a long-press drag & drop.
      */
     fun onReorderGroups(orderedGroups: List<CartGroup>) {
@@ -351,9 +319,7 @@ class CartViewModel @Inject constructor(
                 quantity = newQuantity,
                 rawName = newName
             ) ?: return@launch
-            val msg = "Item atualizado"
-            pushUndo(UndoAction.ItemEdited(previousItem = previous, message = msg))
-            _events.emit(CartEvent.ShowUndoSnackbar(msg))
+            pushUndo(UndoAction.ItemEdited(previousItem = previous, message = "Item atualizado"))
         }
     }
 
@@ -363,10 +329,8 @@ class CartViewModel @Inject constructor(
             val previousItems = shoppingRepository.renameGroup(oldKey, newName)
             if (previousItems.isEmpty()) return@launch
             val cleanedDisplay = NameNormalizer.cleanDisplayName(newName)
-            val displayNew = cleanedDisplay ?: CartGrouper.UNNAMED_LABEL
             val newKey = NameNormalizer.toGroupKey(cleanedDisplay)
-            val msg = "Renomeado para $displayNew"
-            pushUndo(UndoAction.GroupRenamed(previousItems = previousItems, message = msg))
+            pushUndo(UndoAction.GroupRenamed(previousItems = previousItems, message = "Renomeado"))
             inputState.update { state ->
                 val currentInputKey = NameNormalizer.toGroupKey(state.nameInput)
                 state.copy(
@@ -378,7 +342,6 @@ class CartViewModel @Inject constructor(
                     }
                 )
             }
-            _events.emit(CartEvent.ShowUndoSnackbar(msg))
         }
     }
 
@@ -444,8 +407,6 @@ class CartViewModel @Inject constructor(
                     )
                 )
                 _events.emit(CartEvent.ShowUndoSnackbar(msg))
-            } else {
-                _events.emit(CartEvent.ShowInfoSnackbar("Nova lista pronta"))
             }
         }
     }
