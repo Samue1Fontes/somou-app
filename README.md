@@ -66,7 +66,7 @@ O **Somou?** foi criado como um produto focado em resolver exatamente isso, em q
 
 Símbolo proprietário **`?+`** em **fundo branco puro `#FFFFFF`**, interrogação **laranja `#FF6200`** e **`+` preto `#111114`** — com ícone adaptativo, fallbacks legados (`mdpi`–`xxxhdpi`) e camada `monochrome` para Android 13+.
 
-Na abertura do app, uma splash fluida a **60/120fps** (`~2,15s`, zero recomposições por frame) traz o ícone centralizado com halo laranja discreto e o `+` girando `90°` com encaixe de mola; em seguida o `?+` desliza para a direita revelando **`Somou`** em preto bold por máscara horizontal, sublinha em laranja e abre o app com uma transição **circular iris wipe** centrada no próprio `?+`.
+Na abertura do app, uma splash minimalista e fluida (`~2,05s`, 100% na GPU e zero recomposições por frame) traz o ícone **`?+`** centralizado sobre fundo branco; o **`+`** preto gira e se fecha suavemente até virar um ponto preto formando o **`?`**, que desliza para a direita enquanto **`Somou`** surge em preto bold antes de um fade suave para o app.
 
 ### 5 temas curados (Claro e Escuro)
 
