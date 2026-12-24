@@ -257,13 +257,18 @@ fun CartScreen(
                     IconButton(
                         onClick = {
                             SomouHaptics.keyPress(view, hapticsEnabled)
-                            onToggleLightDark()
-                        }
+                            showClearCartDialog = true
+                        },
+                        enabled = !uiState.isCartEmpty
                     ) {
                         Icon(
-                            imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                            contentDescription = if (isDarkTheme) "Modo claro" else "Modo escuro",
-                            tint = colors.textPrimary
+                            imageVector = Icons.Rounded.DeleteSweep,
+                            contentDescription = "Limpar lista",
+                            tint = if (uiState.isCartEmpty) {
+                                colors.textSecondary.copy(alpha = 0.38f)
+                            } else {
+                                colors.danger
+                            }
                         )
                     }
                     Box {
@@ -280,6 +285,26 @@ fun CartScreen(
                             containerColor = colors.surfaceElevated
                         ) {
                             DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = if (isDarkTheme) "Modo claro" else "Modo escuro",
+                                        color = colors.textPrimary
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                                        contentDescription = null,
+                                        tint = colors.accent
+                                    )
+                                },
+                                onClick = {
+                                    showOverflowMenu = false
+                                    SomouHaptics.keyPress(view, hapticsEnabled)
+                                    onToggleLightDark()
+                                }
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Temas", color = colors.textPrimary) },
                                 leadingIcon = {
                                     Icon(
@@ -291,26 +316,6 @@ fun CartScreen(
                                 onClick = {
                                     showOverflowMenu = false
                                     onOpenThemePicker()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = "Limpar lista",
-                                        color = if (uiState.isCartEmpty) colors.textSecondary else colors.danger
-                                    )
-                                },
-                                enabled = !uiState.isCartEmpty,
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.DeleteSweep,
-                                        contentDescription = null,
-                                        tint = if (uiState.isCartEmpty) colors.textSecondary else colors.danger
-                                    )
-                                },
-                                onClick = {
-                                    showOverflowMenu = false
-                                    showClearCartDialog = true
                                 }
                             )
                         }
