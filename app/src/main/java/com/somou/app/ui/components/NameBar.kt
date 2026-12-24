@@ -135,7 +135,7 @@ fun NameBar(
                 singleLine = true,
                 placeholder = {
                     Text(
-                        text = "Ex.: Frango, Biscoito (opcional)",
+                        text = "Ex.: Café, Carne, Caderno (opcional)",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary
                     )
@@ -230,9 +230,9 @@ fun NameBar(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = when {
-                                    hasName && targetGroupExists -> "Somando em: $targetGroupDisplayName"
-                                    hasName -> "Novo grupo: $targetGroupDisplayName"
-                                    else -> "Sem nome • tocar p/ nomear"
+                                    hasName && targetGroupExists -> "Em: $targetGroupDisplayName"
+                                    hasName -> "Novo: $targetGroupDisplayName"
+                                    else -> "+ Nome (opcional)"
                                 },
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = if (hasName) FontWeight.SemiBold else FontWeight.Medium

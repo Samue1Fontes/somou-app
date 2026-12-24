@@ -93,6 +93,35 @@ interface ShoppingDao {
     @Query("DELETE FROM group_preferences WHERE trip_id = :tripId")
     suspend fun deleteAllGroupPreferencesInTrip(tripId: Long)
 
+    @Query("DELETE FROM group_preferences WHERE trip_id = :tripId AND group_key = :groupKey")
+    suspend fun deleteGroupPreference(tripId: Long, groupKey: String)
+
+    @Transaction
+    suspend fun renameGroupWithPreferences(
+        tripId: Long,
+        oldGroupKey: String,
+        newRawName: String?,
+        newGroupKey: String?
+    ) {
+        val oldPref = getGroupPreference(tripId, oldGroupKey)
+        renameGroup(tripId, oldGroupKey, newRawName, newGroupKey)
+        if (oldPref != null) {
+            deleteGroupPreference(tripId, oldGroupKey)
+            if (newGroupKey != null) {
+                val targetPref = getGroupPreference(tripId, newGroupKey)
+                // Preserve target preference when merging into an existing group; otherwise migrate old preference.
+                upsertGroupPreference(
+                    GroupPreferenceEntity(
+                        tripId = tripId,
+                        groupKey = newGroupKey,
+                        isFixedPrice = targetPref?.isFixedPrice ?: oldPref.isFixedPrice,
+                        sortOrder = targetPref?.sortOrder ?: oldPref.sortOrder
+                    )
+                )
+            }
+        }
+    }
+
     @Transaction
     suspend fun setGroupFixedPrice(tripId: Long, groupKey: String, isFixedPrice: Boolean) {
         val current = getGroupPreference(tripId, groupKey)

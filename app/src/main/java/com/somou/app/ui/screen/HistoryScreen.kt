@@ -86,7 +86,7 @@ fun HistoryScreen(
                 }
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "Histórico de feiras",
+                    text = "Histórico",
                     style = MaterialTheme.typography.titleLarge,
                     color = colors.textPrimary
                 )
@@ -108,13 +108,13 @@ fun HistoryScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Nenhuma feira salva ainda",
+                            text = "Nenhuma lista salva ainda",
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.textPrimary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Ao iniciar uma nova feira, a anterior aparece aqui automaticamente para consulta.",
+                            text = "Ao iniciar uma nova lista, a anterior fica guardada aqui para consulta.",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary,
                             textAlign = TextAlign.Center
@@ -141,8 +141,8 @@ fun HistoryScreen(
 
     tripToDelete?.let { trip ->
         ConfirmActionDialog(
-            title = "Apagar feira?",
-            message = "A feira de ${formatTripDate(trip.closedAt)} (${CurrencyFormatter.formatCents(trip.totalCents)}) será removida permanentemente do histórico.",
+            title = "Apagar lista?",
+            message = "A lista de ${formatTripDate(trip.closedAt)} (${CurrencyFormatter.formatCents(trip.totalCents)}) será removida do histórico.",
             confirmLabel = "Apagar",
             isDestructive = true,
             onDismiss = { tripToDelete = null },
@@ -198,7 +198,7 @@ private fun HistoryTripCard(
             IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = "Apagar feira",
+                    contentDescription = "Apagar lista",
                     tint = colors.danger,
                     modifier = Modifier.size(20.dp)
                 )

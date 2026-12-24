@@ -1,27 +1,30 @@
 # Somou?
 
-Calculadora de feira mobile em **Kotlin + Jetpack Compose**, 100% offline, leve e intuitiva para usar com uma mão enquanto você coloca os produtos no carrinho.
+Somador rápido e lista de compras inteligente em **Kotlin + Jetpack Compose** — 100% offline, serve para qualquer mercado, loja, comércio ou orçamento.
 
-## Destaques técnicos e de UX
+## Destaques
+- **Identidade visual Somou?:** wordmark bold preto com ponto de interrogação laranja vibrante (`#FF5F00`), novo ícone adaptativo e animação de abertura rápida (~700 ms).
 - **Arquitetura:** MVVM + UDF (`StateFlow` + `collectAsStateWithLifecycle`)
 - **Injeção de dependência:** Dagger Hilt (`2.57.1`) com KSP (`2.2.21-2.0.5`)
-- **Persistência permanente:** Room SQLite v2 (`somou.db` com `MIGRATION_1_2` para modo de preço e ordem dos grupos) + DataStore Preferences
-- **Total sempre no topo:** cartão principal com valor em numerais tabulares (`tnum`), contagem de unidades e desfazer rápido
-- **Preço fixo vs. variável:**
-  - **Fixo** (ex.: sabonete): controle estilo **iFood** (`[ 🗑️ / − | 1 | + ]`) direto no card para somar/tirar unidades sem redigitar
-  - **Variável** (ex.: frango por bandeja): botão `+ Preço` para lançar cada etiqueta no mesmo grupo
-  - Modo inferido automaticamente e alternável com 1 toque dentro do grupo
-- **Segurar e arrastar (drag & drop):** reordene os grupos livremente e a ordem fica salva no Room
-- **Teclado POS vivo e tátil:** dígitos com animação de mola, pulso no preço, **vibração real** (`KEYBOARD_TAP` + `VibrationEffect`) e rótulos humanos (**Adicionar** e **Limpar**)
-- **5 temas harmonizados (Claro + Escuro):** inicia sempre no modo **Claro** (`Azimov`), com botão direto de Claro/Escuro na barra superior e menu de **Temas** nos três pontinhos (`Azimov`, `Obsidian`, `Monocromático`, `Feira Verde` e `Chocolate Truffle`)
-- **Agrupamento inteligente:** ignora caixa, acentos, espaços extras e plurais comuns do português (`frango`/`frangos`, `pão`/`pães`, `limão`/`limões`, `pastel`/`pastéis`) e sugere nomes parecidos sem misturar automaticamente
-- **Desfazer completo:** pilha de undo via Snackbar para adicionar, editar, renomear, remover, limpar e iniciar nova feira
+- **Persistência permanente:** Room SQLite v2 (`somou.db` com `MIGRATION_1_2` preservando modo de preço e ordem manual dos grupos ao renomear) + DataStore Preferences
+- **Total sempre visível no topo:** valor em numerais tabulares (`tnum`), contagem de unidades e desfazer rápido
+- **Preço fixo vs. preços diferentes:**
+  - **Mesmo preço:** controle estilo **iFood** (`[ 🗑️ / − | 1 | + ]`) direto no card
+  - **Preços diferentes:** botão **`+ Novo valor`** que já seleciona o grupo e destaca o campo de preço
+  - Alternância em 1 toque dentro do card expandido
+- **Segurar e arrastar (drag & drop):** reordene grupos e itens livremente, com ordem salva no banco
+- **Botão `+ Adicionar` sempre vivo e vibração firme:** nunca fica apagado; ao tocar com zero, faz um pulso/tremor sutil e orienta o usuário. Teclas com retorno tátil real (`VibrationEffect` calibrado)
+- **5 temas modernos (Claro + Escuro), iniciando no modo Claro:**
+  - **ASIIMOV** *(padrão)* — branco/preto clean + laranja vibrante
+  - **Obsidian** — grafite profundo + roxo elétrico
+  - **Monocromático** — alto contraste preto e branco
+  - **Industrial** — concreto arquitetural + vermelho sinal
+  - **Esmeralda** — neutro fintech + verde vibrante
+- **Agrupamento inteligente:** ignora caixa, acentos, espaços extras e plurais comuns do português (`frango`/`frangos`, `pão`/`pães`, `limão`/`limões`, `pastel`/`pastéis`) e sugere nomes parecidos sem misturar sozinho
 
-## Como rodar testes e gerar o APK (Docker)
-Não precisa instalar Java nem Android SDK na máquina — o projeto inclui `Dockerfile` e `docker-compose.yml` no mesmo padrão do Gera Senha:
-
+## Como rodar testes, lint e gerar o APK (Docker)
 ```bash
-# Rodar testes unitários + gerar APK de debug
+# Testes unitários + APK de debug
 docker compose run --rm android
 
 # Apenas testes unitários
@@ -31,10 +34,4 @@ docker compose run --rm test
 docker compose run --rm lint
 ```
 
-Ou localmente com JDK 17 + Android SDK 36:
-
-```bash
-./gradlew testDebugUnitTest assembleDebug
-```
-
-O APK de debug será gerado em `app/build/outputs/apk/debug/somou.apk`.
+O APK de debug é gerado em `app/build/outputs/apk/debug/somou.apk`.

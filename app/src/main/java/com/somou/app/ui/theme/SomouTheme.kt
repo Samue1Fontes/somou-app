@@ -9,7 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.somou.app.domain.model.SomouPaletteId
 
-private val LocalSomouColors = staticCompositionLocalOf { SomouPalettes.Azimov.light }
+private val LocalSomouColors = staticCompositionLocalOf { SomouPalettes.Asiimov.light }
 
 object SomouThemeTokens {
     val colors: SomouColorTokens

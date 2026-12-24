@@ -174,12 +174,12 @@ fun CartGroupCard(
                         Text(
                             text = if (group.isFixedPrice) {
                                 if (group.totalUnits > 1) {
-                                    "(${CurrencyFormatter.formatCents(group.primaryUnitPriceCents)} un.)"
+                                    "${CurrencyFormatter.formatCents(group.primaryUnitPriceCents)} cada"
                                 } else {
-                                    "• Fixo"
+                                    "Mesmo preço"
                                 }
                             } else {
-                                "• ${group.totalUnits} un."
+                                "${group.totalUnits} itens • varia"
                             },
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontFeatureSettings = "tnum"
@@ -231,7 +231,7 @@ fun CartGroupCard(
                                 )
                                 Spacer(modifier = Modifier.width(3.dp))
                                 Text(
-                                    text = "Preço",
+                                    text = "Novo valor",
                                     style = MaterialTheme.typography.labelMedium.copy(
                                         fontWeight = FontWeight.SemiBold
                                     ),
@@ -275,7 +275,7 @@ fun CartGroupCard(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Modo de preço:",
+                                text = "Preços:",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colors.textSecondary
                             )
@@ -287,7 +287,7 @@ fun CartGroupCard(
                                 horizontalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 ModePill(
-                                    label = "Fixo",
+                                    label = "Mesmo preço",
                                     selected = group.isFixedPrice,
                                     onClick = {
                                         SomouHaptics.keyPress(view, hapticsEnabled)
@@ -295,7 +295,7 @@ fun CartGroupCard(
                                     }
                                 )
                                 ModePill(
-                                    label = "Varia",
+                                    label = "Diferentes",
                                     selected = !group.isFixedPrice,
                                     onClick = {
                                         SomouHaptics.keyPress(view, hapticsEnabled)

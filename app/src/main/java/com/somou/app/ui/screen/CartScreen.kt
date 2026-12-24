@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.somou.app.domain.model.CartGroup
 import com.somou.app.domain.model.CartItem
@@ -75,9 +76,9 @@ import com.somou.app.ui.components.EditItemDialog
 import com.somou.app.ui.components.NameBar
 import com.somou.app.ui.components.NumpadPanel
 import com.somou.app.ui.components.RenameGroupDialog
+import com.somou.app.ui.components.SomouWordmark
 import com.somou.app.ui.theme.HeroTotalTextStyle
 import com.somou.app.ui.theme.SomouThemeTokens
-import com.somou.app.ui.theme.WordmarkTextStyle
 import com.somou.app.ui.util.SomouHaptics
 import com.somou.app.ui.viewmodel.CartEvent
 import com.somou.app.ui.viewmodel.CartUiState
@@ -203,24 +204,13 @@ fun CartScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "Somou",
-                        style = WordmarkTextStyle,
-                        color = colors.textPrimary
-                    )
-                    Text(
-                        text = "?",
-                        style = WordmarkTextStyle,
-                        color = colors.accent
-                    )
-                }
+                SomouWordmark(fontSize = 24.sp)
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onOpenHistory) {
                         Icon(
                             imageVector = Icons.Rounded.History,
-                            contentDescription = "Histórico de feiras",
+                            contentDescription = "Histórico",
                             tint = colors.textPrimary
                         )
                     }
@@ -265,7 +255,7 @@ fun CartScreen(
                             )
                             HorizontalDivider(color = colors.outline, thickness = 0.6.dp)
                             DropdownMenuItem(
-                                text = { Text("Nova feira", color = colors.textPrimary) },
+                                text = { Text("Nova lista", color = colors.textPrimary) },
                                 leadingIcon = {
                                     Icon(
                                         imageVector = Icons.Rounded.AddShoppingCart,
@@ -285,7 +275,7 @@ fun CartScreen(
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        text = "Limpar feira atual",
+                                        text = "Limpar lista",
                                         color = if (uiState.isCartEmpty) colors.textSecondary else colors.danger
                                     )
                                 },
@@ -325,7 +315,7 @@ fun CartScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "TOTAL DA FEIRA",
+                            text = "TOTAL",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold
                             ),
@@ -344,7 +334,7 @@ fun CartScreen(
                             )
                         }
                         Text(
-                            text = "Previsão • sem descontos do caixa",
+                            text = "Valor estimado",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
@@ -421,14 +411,14 @@ fun CartScreen(
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Seu carrinho está vazio",
+                            text = "Sua lista está vazia",
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.textPrimary,
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Digite o preço abaixo e toque em Adicionar.\nSegure e arraste grupos para reorganizar.",
+                            text = "1. Digite o valor abaixo  •  2. Toque em Adicionar\nNome é opcional. Segure um item para reordenar.",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary,
                             textAlign = TextAlign.Center
@@ -607,9 +597,9 @@ fun CartScreen(
 
     if (showNewTripDialog) {
         ConfirmActionDialog(
-            title = "Iniciar nova feira?",
-            message = "A feira atual (${CurrencyFormatter.formatCents(uiState.totalCents)}) será guardada no histórico e você começará uma nova lista zerada.",
-            confirmLabel = "Nova feira",
+            title = "Iniciar nova lista?",
+            message = "A lista atual (${CurrencyFormatter.formatCents(uiState.totalCents)}) será guardada no histórico e você começará uma nova zerada.",
+            confirmLabel = "Nova lista",
             onDismiss = { showNewTripDialog = false },
             onConfirm = {
                 showNewTripDialog = false
@@ -620,8 +610,8 @@ fun CartScreen(
 
     if (showClearCartDialog) {
         ConfirmActionDialog(
-            title = "Limpar feira atual?",
-            message = "Todos os itens serão removidos. Você ainda pode desfazer logo em seguida.",
+            title = "Limpar lista atual?",
+            message = "Todos os itens serão removidos. Você pode desfazer logo em seguida.",
             confirmLabel = "Limpar",
             isDestructive = true,
             onDismiss = { showClearCartDialog = false },

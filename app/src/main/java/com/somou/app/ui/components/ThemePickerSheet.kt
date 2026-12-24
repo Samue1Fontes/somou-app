@@ -76,7 +76,7 @@ fun ThemePickerSheet(
                 color = colors.textPrimary
             )
             Text(
-                text = "5 temas harmonizados, cada um com modo claro e escuro.",
+                text = "Cada tema inclui modo claro e escuro harmonizados.",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary
             )
@@ -147,7 +147,7 @@ fun ThemePickerSheet(
                         color = colors.textPrimary
                     )
                     Text(
-                        text = "Retorno tátil ao tocar nos números",
+                        text = "Retorno tátil firme ao tocar nos números",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary
                     )

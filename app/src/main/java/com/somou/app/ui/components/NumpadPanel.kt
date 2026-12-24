@@ -33,7 +33,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -67,12 +69,14 @@ fun NumpadPanel(
 ) {
     val colors = SomouThemeTokens.colors
     val view = LocalView.current
+    val scope = rememberCoroutineScope()
 
     // Gentle tactile pop whenever the typed price updates so every digit feels alive
     val priceScale = remember { Animatable(1f) }
+    val shakeOffset = remember { Animatable(0f) }
     LaunchedEffect(priceCents) {
         if (priceCents > 0L) {
-            priceScale.snapTo(1.045f)
+            priceScale.snapTo(1.055f)
             priceScale.animateTo(
                 targetValue = 1f,
                 animationSpec = spring(
@@ -110,6 +114,7 @@ fun NumpadPanel(
                         .graphicsLayer {
                             scaleX = priceScale.value
                             scaleY = priceScale.value
+                            translationX = shakeOffset.value
                         }
                 ) {
                     Row(verticalAlignment = Alignment.Bottom) {
@@ -331,15 +336,21 @@ fun NumpadPanel(
                     )
                 }
 
-                val ctaColor = if (canSubmit) colors.accent else colors.accent.copy(alpha = 0.25f)
-                val ctaContentColor = if (canSubmit) colors.onAccent else colors.onAccentSoft
+                // ALWAYS vibrant, bright, and active — gentle nudge if tapped while price is zero!
                 KeySurface(
-                    background = ctaColor,
+                    background = colors.accent,
                     onClick = {
                         if (canSubmit) {
                             SomouHaptics.confirm(view, hapticsEnabled)
                         } else {
-                            SomouHaptics.keyPress(view, hapticsEnabled)
+                            SomouHaptics.errorNudge(view, hapticsEnabled)
+                            scope.launch {
+                                shakeOffset.snapTo(0f)
+                                shakeOffset.animateTo(-14f, spring(stiffness = 1800f))
+                                shakeOffset.animateTo(14f, spring(stiffness = 1800f))
+                                shakeOffset.animateTo(-8f, spring(stiffness = 1800f))
+                                shakeOffset.animateTo(0f, spring(stiffness = 1400f))
+                            }
                         }
                         onSubmit()
                     },
@@ -355,8 +366,8 @@ fun NumpadPanel(
                         Icon(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = null,
-                            tint = ctaContentColor,
-                            modifier = Modifier.size(26.dp)
+                            tint = colors.onAccent,
+                            modifier = Modifier.size(30.dp)
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
@@ -365,7 +376,7 @@ fun NumpadPanel(
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
                             ),
-                            color = ctaContentColor,
+                            color = colors.onAccent,
                             maxLines = 1
                         )
                     }

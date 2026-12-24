@@ -9,58 +9,74 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 
 /**
- * Reliable, crisp tactile feedback for real Android devices.
+ * Satisfying, unmistakable tactile feedback for real Android hardware.
  *
- * Uses both [View.performHapticFeedback] (respects system touch feedback cleanly) and a short
- * [VibrationEffect] fallback for OEM skins where Compose's `TextHandleMove` is silenced.
+ * Prioritizes crisp [VibrationEffect.createOneShot] pulses when the device has a vibrator so OEM
+ * skins that soften [HapticFeedbackConstants.KEYBOARD_TAP] still feel solid and responsive.
  */
 object SomouHaptics {
 
     fun keyPress(view: View, enabled: Boolean) {
         if (!enabled) return
-        val performed = view.performHapticFeedback(
-            HapticFeedbackConstants.KEYBOARD_TAP,
-            HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
-        )
-        if (!performed) {
-            vibrate(view.context, durationMs = 14L, amplitude = 90)
-        } else {
-            // Subtle crisp pulse for devices that route KEYBOARD_TAP silently
-            vibrate(view.context, durationMs = 12L, amplitude = 70)
+        val vibrated = vibrateOneShot(view.context, durationMs = 26L, amplitude = 200)
+        if (!vibrated) {
+            view.performHapticFeedback(
+                HapticFeedbackConstants.VIRTUAL_KEY,
+                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
+            )
         }
     }
 
     fun confirm(view: View, enabled: Boolean) {
         if (!enabled) return
-        val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            HapticFeedbackConstants.CONFIRM
-        } else {
-            HapticFeedbackConstants.VIRTUAL_KEY
+        val vibrated = vibrateDoublePulse(view.context)
+        if (!vibrated) {
+            val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                HapticFeedbackConstants.CONFIRM
+            } else {
+                HapticFeedbackConstants.LONG_PRESS
+            }
+            view.performHapticFeedback(constant, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING)
         }
-        view.performHapticFeedback(constant, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING)
-        vibrate(view.context, durationMs = 24L, amplitude = 150)
+    }
+
+    fun errorNudge(view: View, enabled: Boolean) {
+        if (!enabled) return
+        val vibrated = vibrateOneShot(view.context, durationMs = 45L, amplitude = 170)
+        if (!vibrated && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            view.performHapticFeedback(
+                HapticFeedbackConstants.REJECT,
+                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
+            )
+        }
     }
 
     fun dragPickup(view: View, enabled: Boolean) {
         if (!enabled) return
-        view.performHapticFeedback(
-            HapticFeedbackConstants.LONG_PRESS,
-            HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
-        )
-        vibrate(view.context, durationMs = 28L, amplitude = 170)
+        val vibrated = vibrateOneShot(view.context, durationMs = 48L, amplitude = 255)
+        if (!vibrated) {
+            view.performHapticFeedback(
+                HapticFeedbackConstants.LONG_PRESS,
+                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
+            )
+        }
     }
 
     @Suppress("DEPRECATION")
-    private fun vibrate(context: Context, durationMs: Long, amplitude: Int) {
-        val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    private fun getVibrator(context: Context): Vibrator? {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
             manager?.defaultVibrator
         } else {
             context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
         }
-        if (vibrator == null || !vibrator.hasVibrator()) return
+        return vibrator?.takeIf { it.hasVibrator() }
+    }
 
-        runCatching {
+    @Suppress("DEPRECATION")
+    private fun vibrateOneShot(context: Context, durationMs: Long, amplitude: Int): Boolean {
+        val vibrator = getVibrator(context) ?: return false
+        return runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 vibrator.vibrate(
                     VibrationEffect.createOneShot(durationMs, amplitude.coerceIn(1, 255))
@@ -68,6 +84,22 @@ object SomouHaptics {
             } else {
                 vibrator.vibrate(durationMs)
             }
-        }
+            true
+        }.getOrDefault(false)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun vibrateDoublePulse(context: Context): Boolean {
+        val vibrator = getVibrator(context) ?: return false
+        return runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val timings = longArrayOf(0L, 28L, 38L, 42L)
+                val amplitudes = intArrayOf(0, 210, 0, 255)
+                vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
+            } else {
+                vibrator.vibrate(longArrayOf(0L, 28L, 38L, 42L), -1)
+            }
+            true
+        }.getOrDefault(false)
     }
 }

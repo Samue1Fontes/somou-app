@@ -78,7 +78,7 @@ fun EditItemDialog(
                     value = nameText,
                     onValueChange = { nameText = it.take(40) },
                     label = { Text("Nome (opcional)") },
-                    placeholder = { Text("Ex.: Frango, Biscoito") },
+                    placeholder = { Text("Ex.: Café, Carne, Caderno") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     shape = RoundedCornerShape(12.dp),

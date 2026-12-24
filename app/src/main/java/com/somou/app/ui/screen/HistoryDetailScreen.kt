@@ -87,7 +87,7 @@ fun HistoryDetailScreen(
                 IconButton(onClick = { showDeleteConfirm = true }) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
-                        contentDescription = "Apagar feira",
+                        contentDescription = "Apagar lista",
                         tint = colors.danger
                     )
                 }
@@ -127,7 +127,7 @@ fun HistoryDetailScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Total da feira",
+                            text = "Total salvo",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
@@ -149,8 +149,8 @@ fun HistoryDetailScreen(
 
     if (showDeleteConfirm) {
         ConfirmActionDialog(
-            title = "Apagar feira?",
-            message = "Essa feira será removida permanentemente do histórico.",
+            title = "Apagar lista?",
+            message = "Essa lista será removida permanentemente do histórico.",
             confirmLabel = "Apagar",
             isDestructive = true,
             onDismiss = { showDeleteConfirm = false },

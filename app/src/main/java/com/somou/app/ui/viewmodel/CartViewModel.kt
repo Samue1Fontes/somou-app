@@ -225,7 +225,7 @@ class CartViewModel @Inject constructor(
         val current = inputState.value
         if (current.priceCents <= 0L) {
             viewModelScope.launch {
-                _events.emit(CartEvent.ShowInfoSnackbar("Digite um preço maior que zero"))
+                _events.emit(CartEvent.ShowInfoSnackbar("Digite um valor primeiro"))
             }
             return
         }
@@ -316,9 +316,9 @@ class CartViewModel @Inject constructor(
         viewModelScope.launch {
             shoppingRepository.setGroupFixedPrice(prefKey, isFixedPrice)
             val label = if (isFixedPrice) {
-                "\"${group.displayName}\" agora tem preço fixo"
+                "\"${group.displayName}\": mesmo preço"
             } else {
-                "\"${group.displayName}\" agora permite preços diferentes"
+                "\"${group.displayName}\": preços diferentes"
             }
             _events.emit(CartEvent.ShowInfoSnackbar(label))
         }
@@ -354,12 +354,21 @@ class CartViewModel @Inject constructor(
         viewModelScope.launch {
             val previousItems = shoppingRepository.renameGroup(oldKey, newName)
             if (previousItems.isEmpty()) return@launch
-            val displayNew = NameNormalizer.cleanDisplayName(newName) ?: CartGrouper.UNNAMED_LABEL
-            val msg = "Grupo renomeado para $displayNew"
+            val cleanedDisplay = NameNormalizer.cleanDisplayName(newName)
+            val displayNew = cleanedDisplay ?: CartGrouper.UNNAMED_LABEL
+            val newKey = NameNormalizer.toGroupKey(cleanedDisplay)
+            val msg = "Renomeado para $displayNew"
             pushUndo(UndoAction.GroupRenamed(previousItems = previousItems, message = msg))
-            val currentInputKey = NameNormalizer.toGroupKey(inputState.value.nameInput)
-            if (currentInputKey == oldKey) {
-                inputState.update { it.copy(nameInput = NameNormalizer.cleanDisplayName(newName).orEmpty()) }
+            inputState.update { state ->
+                val currentInputKey = NameNormalizer.toGroupKey(state.nameInput)
+                state.copy(
+                    nameInput = if (currentInputKey == oldKey) cleanedDisplay.orEmpty() else state.nameInput,
+                    expandedGroupId = if (state.expandedGroupId == "group_$oldKey" && newKey != null) {
+                        "group_$newKey"
+                    } else {
+                        state.expandedGroupId
+                    }
+                )
             }
             _events.emit(CartEvent.ShowUndoSnackbar(msg))
         }
@@ -407,7 +416,7 @@ class CartViewModel @Inject constructor(
                     isNameEditorVisible = false
                 )
             }
-            val msg = "Feira limpa (${removedItems.size} lançamentos)"
+            val msg = "Lista limpa (${removedItems.size} ${if (removedItems.size == 1) "item" else "itens"})"
             pushUndo(UndoAction.ItemsRemoved(removedItems = removedItems, message = msg))
             _events.emit(CartEvent.ShowUndoSnackbar(msg))
         }
@@ -418,7 +427,7 @@ class CartViewModel @Inject constructor(
             val (archivedTripId, newTripId) = shoppingRepository.startNewTrip()
             inputState.update { CartInputState() }
             if (archivedTripId != null) {
-                val msg = "Feira salva no histórico"
+                val msg = "Lista salva no histórico"
                 pushUndo(
                     UndoAction.TripArchived(
                         archivedTripId = archivedTripId,
@@ -428,7 +437,7 @@ class CartViewModel @Inject constructor(
                 )
                 _events.emit(CartEvent.ShowUndoSnackbar(msg))
             } else {
-                _events.emit(CartEvent.ShowInfoSnackbar("Nova feira pronta"))
+                _events.emit(CartEvent.ShowInfoSnackbar("Nova lista pronta"))
             }
         }
     }

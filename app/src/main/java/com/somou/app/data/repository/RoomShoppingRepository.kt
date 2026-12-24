@@ -125,7 +125,7 @@ class RoomShoppingRepository @Inject constructor(
 
         val cleanedName = NameNormalizer.cleanDisplayName(newRawName)
         val newGroupKey = NameNormalizer.toGroupKey(cleanedName)
-        dao.renameGroup(
+        dao.renameGroupWithPreferences(
             tripId = activeTrip.id,
             oldGroupKey = oldGroupKey,
             newRawName = cleanedName,

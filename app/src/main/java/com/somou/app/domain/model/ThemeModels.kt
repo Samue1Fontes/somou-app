@@ -9,25 +9,32 @@ enum class ThemeAppearance(val label: String) {
 }
 
 /**
- * Curated set of 5 coherent Light + Dark palettes for Somou.
- * Every palette has a harmonious Light and Dark mode.
+ * Curated set of 5 high-contrast, modern Light + Dark palettes for Somou?.
+ * Every palette pairs a clean neutral canvas with a distinct, vivid accent.
  */
 enum class SomouPaletteId(
     val displayName: String,
     val subtitle: String
 ) {
-    AZIMOV("Azimov", "Laranja vibrante do Gera Senha"),
-    OBSIDIAN("Obsidian", "Violeta grafite do Gera Senha"),
-    SALT_AND_PEPPER("Monocromático", "Preto, cinza e branco minimalista"),
-    FEIRA_VERDE("Feira Verde", "Esmeralda fresco e confortável"),
-    CHOCOLATE_TRUFFLE("Chocolate Truffle", "Expresso, caramelo e creme");
+    ASIIMOV("ASIIMOV", "Identidade padrão • laranja vibrante"),
+    OBSIDIAN("Obsidian", "Grafite profundo • roxo elétrico"),
+    MONOCROMATICO("Monocromático", "Alto contraste preto e branco"),
+    INDUSTRIAL("Industrial", "Concreto clean • vermelho sinal"),
+    ESMERALDA("Esmeralda", "Neutro fintech • verde vibrante");
 
     companion object {
-        val DEFAULT: SomouPaletteId = AZIMOV
+        val DEFAULT: SomouPaletteId = ASIIMOV
 
         fun fromStorageName(name: String?): SomouPaletteId {
             if (name.isNullOrBlank()) return DEFAULT
-            return entries.firstOrNull { it.name == name } ?: DEFAULT
+            // Graceful migration for users who had older palette IDs saved in DataStore
+            return when (name) {
+                "AZIMOV" -> ASIIMOV
+                "SALT_AND_PEPPER" -> MONOCROMATICO
+                "CHOCOLATE_TRUFFLE" -> INDUSTRIAL
+                "FEIRA_VERDE" -> ESMERALDA
+                else -> entries.firstOrNull { it.name == name } ?: DEFAULT
+            }
         }
     }
 }
