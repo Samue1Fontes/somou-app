@@ -28,10 +28,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.AddShoppingCart
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
@@ -342,7 +342,7 @@ fun CartScreen(
                                 text = { Text("Ajuda", color = colors.textPrimary) },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Rounded.HelpOutline,
+                                        imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
                                         contentDescription = null,
                                         tint = colors.textSecondary
                                     )

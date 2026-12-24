@@ -41,6 +41,20 @@ services:
       - ANDROID_SDK_ROOT=/opt/android-sdk
     command: ["./gradlew", "--no-daemon", "assembleDebug"]
 
+  release:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: somou-android-builder:latest
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - gradle-cache:/root/.gradle
+    environment:
+      - ANDROID_HOME=/opt/android-sdk
+      - ANDROID_SDK_ROOT=/opt/android-sdk
+    command: ["./gradlew", "--no-daemon", "testDebugUnitTest", "assembleRelease"]
+
   lint:
     build:
       context: .
