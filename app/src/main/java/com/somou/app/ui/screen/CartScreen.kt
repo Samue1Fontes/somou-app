@@ -32,8 +32,11 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.ShoppingBasket
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -124,6 +127,7 @@ fun CartScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
 
+    var showOverflowMenu by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<CartItem?>(null) }
     var renamingGroup by remember { mutableStateOf<CartGroup?>(null) }
     var showClearCartDialog by remember { mutableStateOf(false) }
@@ -250,13 +254,6 @@ fun CartScreen(
                             tint = colors.textPrimary
                         )
                     }
-                    IconButton(onClick = onOpenThemePicker) {
-                        Icon(
-                            imageVector = Icons.Rounded.Palette,
-                            contentDescription = "Temas",
-                            tint = colors.textPrimary
-                        )
-                    }
                     IconButton(
                         onClick = {
                             SomouHaptics.keyPress(view, hapticsEnabled)
@@ -269,22 +266,54 @@ fun CartScreen(
                             tint = colors.textPrimary
                         )
                     }
-                    IconButton(
-                        onClick = {
-                            SomouHaptics.keyPress(view, hapticsEnabled)
-                            showClearCartDialog = true
-                        },
-                        enabled = !uiState.isCartEmpty
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteSweep,
-                            contentDescription = "Limpar lista",
-                            tint = if (uiState.isCartEmpty) {
-                                colors.textSecondary.copy(alpha = 0.38f)
-                            } else {
-                                colors.danger
-                            }
-                        )
+                    Box {
+                        IconButton(onClick = { showOverflowMenu = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.MoreVert,
+                                contentDescription = "Mais opções",
+                                tint = colors.textPrimary
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showOverflowMenu,
+                            onDismissRequest = { showOverflowMenu = false },
+                            containerColor = colors.surfaceElevated
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Temas", color = colors.textPrimary) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Palette,
+                                        contentDescription = null,
+                                        tint = colors.accent
+                                    )
+                                },
+                                onClick = {
+                                    showOverflowMenu = false
+                                    onOpenThemePicker()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = "Limpar lista",
+                                        color = if (uiState.isCartEmpty) colors.textSecondary else colors.danger
+                                    )
+                                },
+                                enabled = !uiState.isCartEmpty,
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DeleteSweep,
+                                        contentDescription = null,
+                                        tint = if (uiState.isCartEmpty) colors.textSecondary else colors.danger
+                                    )
+                                },
+                                onClick = {
+                                    showOverflowMenu = false
+                                    showClearCartDialog = true
+                                }
+                            )
+                        }
                     }
                 }
             }
