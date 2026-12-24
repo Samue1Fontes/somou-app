@@ -29,6 +29,10 @@ O **Somou?** é um aplicativo Android nativo criado para somar compras, lojas ou
 
 Todos os cálculos usam **centavos inteiros (`Long`)** para precisão exata, e listas e histórico ficam salvos permanentemente em banco **Room SQLite** local. Apenas o que você adiciona e suas preferências visuais permanecem no seu aparelho.
 
+<p align="center">
+  <img src="docs/preview.png" alt="Preview do Somou?: splash, modo claro e modo escuro" width="100%" />
+</p>
+
 ---
 
 ## Funcionalidades
