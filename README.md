@@ -4,7 +4,7 @@
 
 # Somou?
 
-**Somador inteligente e lista de compras nativo Android — rápido, preciso e 100% offline.**
+**Somador inteligente e lista de compras nativo Android — minimalista, preciso e 100% offline.**
 
 [![Versão](https://img.shields.io/badge/versao-1.0.0-050506?style=for-the-badge)](https://github.com/Samue1Fontes/somou-app/releases)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.21-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
@@ -23,15 +23,11 @@
 
 ---
 
-## O problema (e por que o Somou? existe)
+## Sobre
 
-Somar compras ou orçamentos na calculadora comum do celular falha sempre nos mesmos três pontos:
+O **Somou?** é um aplicativo Android nativo criado para somar compras, lojas ou orçamentos com uma experiência rápida, elegante e confiável no uso diário — sem distrações, sem anúncios, sem login e sem tráfego de rede.
 
-- **Perdeu a conta:** se o app fecha sem querer, o total desaparece e é preciso conferir tudo de novo.
-- **Valores anônimos:** você vê uma sequência de números, mas não sabe a que produto cada valor pertence — então não consegue remover um item que ficou caro.
-- **Sem visão por categoria:** não dá para saber quanto está saindo em cada tipo de item (como carnes, bebidas ou limpeza) antes de chegar ao caixa.
-
-O **Somou?** foi criado como um produto focado em resolver exatamente isso, em qualquer mercado, loja, comércio ou orçamento: **abrir e somar na hora**, com uma mão só, sem cadastro, sem internet e sem distrações.
+Todos os cálculos usam **centavos inteiros (`Long`)** para precisão exata, e listas e histórico ficam salvos permanentemente em banco **Room SQLite** local. Apenas o que você adiciona e suas preferências visuais permanecem no seu aparelho.
 
 ---
 
