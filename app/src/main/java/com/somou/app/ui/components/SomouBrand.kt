@@ -5,107 +5,93 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.somou.app.R
 import com.somou.app.ui.theme.SomouThemeTokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val BrandOrangeLight = Color(0xFFEB5E0B)
-private val BrandOrangeDark = Color(0xFFF07224)
-private val BrandInk = Color(0xFF111114)
+private val BrandOrangeDark = Color(0xFFFF6200)
+private val SplashBlack = Color(0xFF050506)
+
+private const val MARK_ASPECT = 0.6621f
+private const val PLUS_PIVOT_X = 0.5000f
+private const val PLUS_PIVOT_Y = 0.8321f
 
 /**
- * Proprietary Somou? symbol: bold sculptural orange '?' whose lower dot is a crisp '+'.
- * Drawn in pure vector geometry so it stays razor-sharp at every density and animates smoothly.
+ * Exact proprietary Somou? sculpted '?+' mark rendered from separate tintable layers
+ * so the '?' and '+' remain razor-sharp and animate independently.
  */
 @Composable
 fun SomouQuestionPlusMark(
-    size: Dp,
+    height: Dp,
     qColor: Color,
     plusColor: Color,
     modifier: Modifier = Modifier,
-    qOffsetY: Float = 0f,
     plusScale: Float = 1f,
     plusRotation: Float = 0f
 ) {
-    Canvas(modifier = modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        fun px(v: Float) = v * w / 1000f
-        fun py(v: Float) = v * h / 1000f
-
-        val strokeWidth = px(92f)
-        val hookPath = Path().apply {
-            moveTo(px(312f), py(290f) + qOffsetY)
-            cubicTo(
-                px(312f), py(108f) + qOffsetY,
-                px(698f), py(108f) + qOffsetY,
-                px(698f), py(298f) + qOffsetY
-            )
-            cubicTo(
-                px(698f), py(448f) + qOffsetY,
-                px(500f), py(455f) + qOffsetY,
-                px(500f), py(585f) + qOffsetY
-            )
-            lineTo(px(500f), py(620f) + qOffsetY)
-        }
-        drawPath(
-            path = hookPath,
-            color = qColor,
-            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+    val width = height * MARK_ASPECT
+    Box(
+        modifier = modifier
+            .width(width)
+            .height(height)
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.ic_somou_mark_q),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            colorFilter = ColorFilter.tint(qColor),
+            modifier = Modifier.fillMaxSize()
         )
-
-        val cx = px(500f)
-        val cy = py(828f)
-        val arm = px(192f) * plusScale
-        val thick = px(62f) * plusScale
-        val radius = px(28f) * plusScale
-
-        rotate(degrees = plusRotation, pivot = Offset(cx, cy)) {
-            drawRoundRect(
-                color = plusColor,
-                topLeft = Offset(cx - thick / 2f, cy - arm / 2f),
-                size = Size(thick, arm),
-                cornerRadius = CornerRadius(radius, radius)
-            )
-            drawRoundRect(
-                color = plusColor,
-                topLeft = Offset(cx - arm / 2f, cy - thick / 2f),
-                size = Size(arm, thick),
-                cornerRadius = CornerRadius(radius, radius)
-            )
-        }
+        Image(
+            painter = painterResource(id = R.drawable.ic_somou_mark_plus),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            colorFilter = ColorFilter.tint(plusColor),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    transformOrigin = TransformOrigin(PLUS_PIVOT_X, PLUS_PIVOT_Y)
+                    scaleX = plusScale
+                    scaleY = plusScale
+                    rotationZ = plusRotation
+                }
+        )
     }
 }
 
@@ -120,7 +106,7 @@ fun SomouWordmark(
     val colors = SomouThemeTokens.colors
     val qColor = if (colors.isDark) BrandOrangeDark else BrandOrangeLight
     val plusColor = colors.textPrimary
-    val markSize = (fontSize.value * 0.96f).dp
+    val markHeight = (fontSize.value * 0.98f).dp
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -134,9 +120,9 @@ fun SomouWordmark(
             letterSpacing = (-1.1).sp,
             color = colors.textPrimary
         )
-        Spacer(modifier = Modifier.width(1.dp))
+        Spacer(modifier = Modifier.width(2.dp))
         SomouQuestionPlusMark(
-            size = markSize,
+            height = markHeight,
             qColor = qColor,
             plusColor = plusColor,
             modifier = Modifier.offset(y = (-0.5).dp)
@@ -145,39 +131,40 @@ fun SomouWordmark(
 }
 
 /**
- * Cinematic brand launch animation (~1.05s) matching the deep-black launcher icon seamlessly:
- * 1. Orange '?' drops in with an elastic spring settle.
- * 2. White '+' pops beneath it with a playful 90-degree twist.
- * 3. Crisp white 'Somou' reveals beside the mark forming the full signature lockup.
+ * Cinematic ~2.1s launch splash inspired by iFood / McDonald's:
+ * 1. Icon appears large & centered on pure black (#050506); the white '+' twists 90° into place.
+ * 2. The '?+' mark pulls smoothly to the right while scaling into wordmark height,
+ *    revealing bold white "Somou" behind it like a curtain pull.
+ * 3. Holds the complete lockup briefly with a soft breathing pulse, then fades cleanly into the app.
  */
 @Composable
 fun SomouSplashOverlay(
     onFinished: () -> Unit
 ) {
-    val qOffsetY = remember { Animatable(-70f) }
-    val qScale = remember { Animatable(0.7f) }
-    val plusScale = remember { Animatable(0f) }
+    val density = LocalDensity.current
+    var wordWidthPx by remember { mutableIntStateOf(0) }
+
+    val introScale = remember { Animatable(0.86f) }
+    val introAlpha = remember { Animatable(0f) }
     val plusRotation = remember { Animatable(-90f) }
-    val wordAlpha = remember { Animatable(0f) }
-    val wordOffsetX = remember { Animatable(24f) }
+    val plusPopScale = remember { Animatable(0.75f) }
+    // 0f = icon centered alone, 1f = icon pulled right revealing "Somou"
+    val revealProgress = remember { Animatable(0f) }
+    val lockupPulse = remember { Animatable(1f) }
     val overlayAlpha = remember { Animatable(1f) }
 
     LaunchedEffect(Unit) {
+        // Beat 1: Hero icon entrance on pure black (0 - 520ms)
+        launch { introAlpha.animateTo(1f, tween(260, easing = FastOutSlowInEasing)) }
         launch {
-            qOffsetY.animateTo(
-                0f,
-                spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)
-            )
-        }
-        launch {
-            qScale.animateTo(
+            introScale.animateTo(
                 1f,
-                spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
+                spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow)
             )
         }
         launch {
             delay(140L)
-            plusScale.animateTo(
+            plusPopScale.animateTo(
                 1f,
                 spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
             )
@@ -189,58 +176,81 @@ fun SomouSplashOverlay(
                 spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow)
             )
         }
-        launch {
-            delay(280L)
-            wordAlpha.animateTo(1f, tween(280, easing = FastOutSlowInEasing))
-        }
-        launch {
-            delay(280L)
-            wordOffsetX.animateTo(
-                0f,
-                spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
-            )
-        }
-        delay(920L)
-        overlayAlpha.animateTo(0f, tween(240, easing = FastOutSlowInEasing))
+
+        // Beat 2: Pause briefly, then pull '?+' right to reveal "Somou" (540 - 1160ms)
+        delay(540L)
+        revealProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 620, easing = FastOutSlowInEasing)
+        )
+
+        // Beat 3: Soft confident hold pulse (1160 - 1780ms)
+        lockupPulse.animateTo(1.035f, tween(210, easing = FastOutSlowInEasing))
+        lockupPulse.animateTo(1f, tween(240, easing = FastOutSlowInEasing))
+        delay(220L)
+
+        // Beat 4: Seamless fade into the app (~2.1s total)
+        overlayAlpha.animateTo(0f, tween(300, easing = FastOutSlowInEasing))
         onFinished()
     }
+
+    val p = revealProgress.value
+    val wordShiftHalfPx = (wordWidthPx / 2f) * (1f - p)
+    val markScale = 2.05f + (1f - 2.05f) * p
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .alpha(overlayAlpha.value)
-            .background(BrandInk),
+            .background(SplashBlack),
         contentAlignment = Alignment.Center
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            modifier = Modifier.graphicsLayer {
+                alpha = introAlpha.value
+                scaleX = introScale.value * lockupPulse.value
+                scaleY = introScale.value * lockupPulse.value
+            }
         ) {
-            Text(
-                text = "Somou",
-                fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Black,
-                fontSize = 44.sp,
-                letterSpacing = (-1.6).sp,
-                color = Color.White,
-                modifier = Modifier.graphicsLayer {
-                    alpha = wordAlpha.value
-                    translationX = wordOffsetX.value
-                }
-            )
-            Spacer(modifier = Modifier.width(2.dp))
+            // Word "Somou" smoothly unmasked as the icon pulls right
+            Box(
+                modifier = Modifier
+                    .clipToBounds()
+                    .onSizeChanged { size ->
+                        if (size.width > wordWidthPx) wordWidthPx = size.width
+                    }
+            ) {
+                Text(
+                    text = "Somou",
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Black,
+                    fontSize = 46.sp,
+                    letterSpacing = (-1.6).sp,
+                    color = Color.White,
+                    modifier = Modifier.graphicsLayer {
+                        val slideDistance = with(density) { 42.dp.toPx() }
+                        translationX = (1f - p) * slideDistance
+                        alpha = ((p - 0.12f) / 0.65f).coerceIn(0f, 1f)
+                    }
+                )
+            }
+
+            Spacer(modifier = Modifier.width(6.dp))
+
+            // Hero '?+' mark starts dead center, then pulls smoothly into lockup position
             SomouQuestionPlusMark(
-                size = 46.dp,
+                height = 48.dp,
                 qColor = BrandOrangeDark,
                 plusColor = Color.White,
-                qOffsetY = qOffsetY.value,
-                plusScale = plusScale.value,
+                plusScale = plusPopScale.value,
                 plusRotation = plusRotation.value,
                 modifier = Modifier
                     .offset(y = (-1).dp)
                     .graphicsLayer {
-                        scaleX = qScale.value
-                        scaleY = qScale.value
+                        translationX = -wordShiftHalfPx
+                        scaleX = markScale
+                        scaleY = markScale
                     }
             )
         }

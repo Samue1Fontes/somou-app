@@ -3,8 +3,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Deep signature black canvas inspired by Uber / TikTok -->
     <path
-        android:fillColor="#111114"
+        android:fillColor="#050506"
         android:pathData="M0,0h108v108h-108z" />
 </vector>
