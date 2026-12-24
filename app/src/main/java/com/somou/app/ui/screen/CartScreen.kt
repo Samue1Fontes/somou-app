@@ -28,15 +28,19 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddShoppingCart
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.ShoppingBasket
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -74,8 +78,10 @@ import com.somou.app.domain.util.NameNormalizer
 import com.somou.app.ui.components.CartGroupCard
 import com.somou.app.ui.components.ConfirmActionDialog
 import com.somou.app.ui.components.EditItemDialog
+import com.somou.app.ui.components.HelpSheet
 import com.somou.app.ui.components.NameBar
 import com.somou.app.ui.components.NumpadPanel
+import com.somou.app.ui.components.PrivacySheet
 import com.somou.app.ui.components.RenameGroupDialog
 import com.somou.app.ui.components.SomouWordmark
 import com.somou.app.ui.theme.HeroTotalTextStyle
@@ -130,7 +136,10 @@ fun CartScreen(
     var showOverflowMenu by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<CartItem?>(null) }
     var renamingGroup by remember { mutableStateOf<CartGroup?>(null) }
+    var showNewTripDialog by remember { mutableStateOf(false) }
     var showClearCartDialog by remember { mutableStateOf(false) }
+    var showHelpSheet by remember { mutableStateOf(false) }
+    var showPrivacySheet by remember { mutableStateOf(false) }
 
     val displayGroups = remember { mutableStateListOf<CartGroup>() }
     var draggedGroupId by remember { mutableStateOf<String?>(null) }
@@ -271,6 +280,18 @@ fun CartScreen(
                             }
                         )
                     }
+                    IconButton(
+                        onClick = {
+                            SomouHaptics.keyPress(view, hapticsEnabled)
+                            onToggleLightDark()
+                        }
+                    ) {
+                        Icon(
+                            imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                            contentDescription = if (isDarkTheme) "Modo claro" else "Modo escuro",
+                            tint = colors.textPrimary
+                        )
+                    }
                     Box {
                         IconButton(onClick = { showOverflowMenu = true }) {
                             Icon(
@@ -285,23 +306,21 @@ fun CartScreen(
                             containerColor = colors.surfaceElevated
                         ) {
                             DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = if (isDarkTheme) "Modo claro" else "Modo escuro",
-                                        color = colors.textPrimary
-                                    )
-                                },
+                                text = { Text("Nova lista", color = colors.textPrimary) },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                                        imageVector = Icons.Rounded.AddShoppingCart,
                                         contentDescription = null,
                                         tint = colors.accent
                                     )
                                 },
                                 onClick = {
                                     showOverflowMenu = false
-                                    SomouHaptics.keyPress(view, hapticsEnabled)
-                                    onToggleLightDark()
+                                    if (uiState.isCartEmpty) {
+                                        onStartNewTrip()
+                                    } else {
+                                        showNewTripDialog = true
+                                    }
                                 }
                             )
                             DropdownMenuItem(
@@ -316,6 +335,35 @@ fun CartScreen(
                                 onClick = {
                                     showOverflowMenu = false
                                     onOpenThemePicker()
+                                }
+                            )
+                            HorizontalDivider(color = colors.outline, thickness = 0.6.dp)
+                            DropdownMenuItem(
+                                text = { Text("Ajuda", color = colors.textPrimary) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.HelpOutline,
+                                        contentDescription = null,
+                                        tint = colors.textSecondary
+                                    )
+                                },
+                                onClick = {
+                                    showOverflowMenu = false
+                                    showHelpSheet = true
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Política de Privacidade", color = colors.textPrimary) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Lock,
+                                        contentDescription = null,
+                                        tint = colors.textSecondary
+                                    )
+                                },
+                                onClick = {
+                                    showOverflowMenu = false
+                                    showPrivacySheet = true
                                 }
                             )
                         }
@@ -595,6 +643,19 @@ fun CartScreen(
         )
     }
 
+    if (showNewTripDialog) {
+        ConfirmActionDialog(
+            title = "Iniciar nova lista?",
+            message = "A lista atual (${CurrencyFormatter.formatCents(uiState.totalCents)}) será salva no histórico e você começará uma nova zerada.",
+            confirmLabel = "Nova lista",
+            onDismiss = { showNewTripDialog = false },
+            onConfirm = {
+                showNewTripDialog = false
+                onStartNewTrip()
+            }
+        )
+    }
+
     if (showClearCartDialog) {
         ConfirmActionDialog(
             title = "Limpar lista atual?",
@@ -607,5 +668,13 @@ fun CartScreen(
                 onClearCart()
             }
         )
+    }
+
+    if (showHelpSheet) {
+        HelpSheet(onDismiss = { showHelpSheet = false })
+    }
+
+    if (showPrivacySheet) {
+        PrivacySheet(onDismiss = { showPrivacySheet = false })
     }
 }
